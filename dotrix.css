@@ -1,0 +1,31 @@
+/* Dotrix: copy this file and fonts/Dotrix.woff2 into your project. */
+@font-face {
+  font-family: "Dotrix";
+  src: url("fonts/Dotrix.woff2") format("woff2");
+  font-weight: 100 900; /* one weight, declared as all of them so nothing gets fake bold */
+  font-display: swap;
+}
+
+/* Letter spacing would leave gaps in the line of dots. */
+.dotrix, .dotrix-open, .dotrix-loading { font-family: "Dotrix", monospace; letter-spacing: 0; font-synthesis: none; }
+
+/* Text that opens out of a line, once. Works on any text, in its own colour. */
+.dotrix-open { font-feature-settings: "ss20" 1; }
+
+/* Only what comes before "..." moves. Delete the dots and the text settles.
+   "calt" is on by default, but browsers drop it as soon as text has letter spacing. */
+.dotrix-loading { font-feature-settings: "calt" 1; }
+
+/* 100 is a flat line, 0 is the text. 11 steps = 11 rows of dots; linear or ease would blur them. */
+@keyframes dotrix-open { from { font-variation-settings: "LINE" 100; } to { font-variation-settings: "LINE" 0; } }
+@keyframes dotrix-loading {
+  0%, 24%   { font-variation-settings: "LINE" 0; }
+  44%, 52%  { font-variation-settings: "LINE" 100; }
+  72%, 100% { font-variation-settings: "LINE" 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dotrix-open    { animation: dotrix-open .5s steps(11) both; }
+  .dotrix-loading { animation: dotrix-loading 2.6s steps(11) infinite; }
+}
+/* With motion turned off nothing moves. Loading text is still orange, so it still reads as loading. */
