@@ -1,34 +1,39 @@
 """Dotrix: Geist Pixel Circle, with letters that open out of a line of dots.
 
-Letters (glyf)      every glyph, width and kern is Geist Pixel Circle's own.
-Logic   (GSUB calt) a phrase followed by "..." swaps to .load glyphs, walking
-                    right to left until it meets other punctuation.
+Letters (glyf)      every glyph, width and kern is Geist Pixel Circle's own. All of its dots are the
+                    same shape, so that shape is stored once and every letter points to it.
 Motion  (gvar LINE) 0 is the word, 100 is one flat line through its middle. Going 100 to 0
                     the line splits in two and the halves travel apart, one up and one
                     down, each leaving a row of the letter behind at every step.
                     Every row makes one straight move, so there is one delta set per row
                     and no keyframes. Use steps(11): one step is exactly one dot row.
+Dots    (gvar DOTS) the size of every dot in percent. 100 just touch, 30 are specks, 140 run together.
+        (gvar SQRE) 0 is a round dot, 100 is a square pixel.
+Logic   (GSUB calt) a phrase followed by "..." swaps to .load glyphs, walking
+                    right to left until it meets other punctuation.
 Colour  (COLR)      .load glyphs are orange; override with @font-palette-values.
 Switch  (GSUB ss20) font-feature-settings: "ss20" 1 lets ANY text crumble and form with
                     LINE, in its own CSS colour, no "..." needed.
 
 usage: python3 src/build.py src/GeistPixel-Circle.ttf fonts/Dotrix
 """
-import array, copy, sys
+import copy, sys
 from fontTools.ttLib import TTFont, newTable
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib.tables import otTables as ot
 from fontTools.varLib import builder
-from fontTools.ttLib.tables._g_l_y_f import Glyph, GlyphComponent, GlyphCoordinates
+from fontTools.ttLib.tables._g_l_y_f import Glyph, GlyphComponent
 from fontTools.ttLib.tables.TupleVariation import TupleVariation
 
 PITCH, R   = 38, 19          # Geist Pixel's grid step and dot radius
 LINE       = (7, 8)          # the two dot rows that form the line; letters span rows -4 to 18
 REACH      = 11              # rows from the line to the furthest edge, so 11 steps open any letter
 ORANGE     = (0xEE/255, 0x55/255, 0x22/255, 1.0)
-VERSION    = '1.000'
+SMALL, BIG = .3, 1.4            # the ends of the DOTS axis, as a share of the normal dot
+ALTS       = ('ss01', 'ss02', 'ss03', 'ss04', 'ss05', 'ss06', 'ss09')   # Geist's alternate letters
+VERSION    = '0.100'
 COPYRIGHT  = ('Copyright 2026 The Geist Pixel Project Authors (https://github.com/vercel/geistpixel-font.git)\n'
               'Copyright 2026 The Geist Project Authors (https://github.com/vercel/geist-font)\n'
               'Copyright 2026 Waseem Thameem (https://github.com/w-seem/dotrix)')
@@ -48,12 +53,31 @@ def centres(font, name):
     return out
 
 
-def composite(pts):
-    """A glyph made of references to the single 'dot' glyph, so each dot is one movable thing."""
+def dot_glyphs():
+    """The one dot, and the same dot with no size, which only shows up inside a closed line.
+    Each corner is (start, control, end): spread out it is Geist's round dot, pulled together a square."""
+    ring = [(-R,0),(-R,R),(0,R),  (0,R),(R,R),(R,0),  (R,0),(R,-R),(0,-R),  (0,-R),(-R,-R),(-R,0)]
+    square = [ring[i - i % 3 + 1] for i in range(12)]                    # every corner pulled to its control point
+    def glyph(pts):
+        pen = TTGlyphPen(None); pen.moveTo(pts[0])
+        for i in range(0, 12, 3):
+            if i: pen.lineTo(pts[i])
+            pen.qCurveTo(pts[i+1], pts[i+2])
+        pen.closePath(); return pen.glyph(dropImpliedOnCurves=False)
+    turn = [(a - x, b - y) for (a, b), (x, y) in zip(square, ring)]           # round edge to square edge
+    part = lambda k, d: [(round(k*x), round(k*y)) for x, y in d] + [None]*4
+    small, big, sq, line = {'DOTS': (-1., -1., 0.)}, {'DOTS': (0., 1., 1.)}, {'SQRE': (0., 1., 1.)}, {'LINE': (start(1), 1., 1.)}
+    shape = [(sq, 1, turn), (small, SMALL - 1, ring), (big, BIG - 1, ring), (small | sq, SMALL - 1, turn), (big | sq, BIG - 1, turn)]
+    return {'dot':     (glyph(ring),         [TupleVariation(a, part(k, d)) for a, k, d in shape]),
+            'dot.gap': (glyph([(0, 0)]*12), [TupleVariation(line, part(1, ring))] + [TupleVariation(line | a, part(k, d)) for a, k, d in shape])}
+
+
+def composite(pts, dot='dot'):
+    """A glyph made of references to a single dot glyph, so each dot is one movable thing."""
     if not pts: return TTGlyphPen(None).glyph()
     g = Glyph(); g.numberOfContours = -1; g.components = []
     for i, (x, y) in enumerate(pts):
-        c = GlyphComponent(); c.glyphName, c.x, c.y = 'dot', x, y
+        c = GlyphComponent(); c.glyphName, c.x, c.y = dot, x, y
         c.flags = 0x0002 | (0x0400 if i == 0 else 0)      # xy offsets, overlaps allowed
         g.components.append(c)
     return g
@@ -82,16 +106,10 @@ def unfold(pts, width):
     return src, out
 
 
-def gap(width, dot):
+def gap(width):
     """The space: dots with no size at rest that switch on for the last step, so words join into
     one line when closed and part cleanly on the first step out."""
-    ring  = list(dot.coordinates)
-    spots = [(R + c*PITCH, R + ln*PITCH) for ln in LINE for c in range(round(width/PITCH))]
-    glyph = copy.deepcopy(dot); glyph.numberOfContours = len(spots)
-    glyph.endPtsOfContours = [len(ring)*(i + 1) - 1 for i in range(len(spots))]
-    glyph.coordinates = GlyphCoordinates([p for p in spots for _ in ring])
-    glyph.flags = array.array('B', list(dot.flags)*len(spots))
-    return glyph, [TupleVariation({'LINE': (start(1), 1., 1.)}, ring*len(spots) + [None]*4)]
+    return composite([(R + c*PITCH, R + ln*PITCH) for ln in LINE for c in range(round(width/PITCH))], 'dot.gap')
 
 
 def extend_kerning(font, twins):
@@ -167,11 +185,20 @@ def build(src, out):
     font = TTFont(src); glyf, hmtx, cmap = font['glyf'], font['hmtx'], font.getBestCmap()
     for t in ('fpgm', 'prep', 'cvt '):                    # autohints would nudge still text away from moving text
         if t in font: del font[t]
-    for g in font.getGlyphOrder(): glyf[g].removeHinting()
+    dots = {g: centres(font, g) if glyf[g].numberOfContours else [] for g in font.getGlyphOrder()}
+    for g, pts in dots.items():
+        if pts: glyf.glyphs[g] = composite(pts)
 
     chars = [chr(c) for c in cmap if 0x21 <= c < 0x7F or 0xC0 <= c <= 0xFF or c in (0x2018, 0x2019, 0x2013, 0x2014)]
     loads = ['space', cmap[0xA0]] + list(dict.fromkeys(cmap[ord(c)] for c in chars if c not in STOPS))
     loads += [g for g in ('fi', 'fl', 'A_I.liga', 'U_I.liga') if g in glyf.glyphs and g not in loads]
+
+    alt = {}                                              # letters with an alternate move in both forms
+    for fr in font['GSUB'].table.FeatureList.FeatureRecord:
+        for i in fr.Feature.LookupListIndex if fr.FeatureTag in ALTS else ():
+            for st in font['GSUB'].table.LookupList.Lookup[i].SubTable:
+                for a, b in getattr(st, 'ExtSubTable', st).mapping.items(): alt.setdefault(a, {})[b] = 1
+    loads += [b for g in list(loads) for b in alt.get(g, ()) if b not in loads]
 
     forms = loads + [g for g in dict.fromkeys(cmap[c] for c in cmap if 0x21 <= c < 0x7F or 0xA1 <= c <= 0xFF
              or c in (0x201C, 0x201D, 0x2022, 0x2026)) if g not in loads]      # everything ss20 can move
@@ -182,22 +209,14 @@ def build(src, out):
         glyph.recalcBounds(glyf) if glyph.numberOfContours else None
         hmtx[name] = (width, getattr(glyph, 'xMin', 0) or 0)
 
-    c, e, fl = glyf['period'].getCoordinates(glyf)        # Geist's own dot, moved to the origin
-    ring = c[:e[0]+1]; ox, oy = min(x for x, _ in ring) + R, min(y for _, y in ring) + R
-    pen = TTGlyphPen(None); pts = [(x-ox, y-oy, f & 1) for (x, y), f in zip(ring, fl)]
-    first = next(i for i, p in enumerate(pts) if p[2]); pts = pts[first:] + pts[:first]
-    pen.moveTo(pts[0][:2]); q = []
-    for x, y, on in pts[1:] + pts[:1]:
-        q.append((x, y))
-        if on: pen.qCurveTo(*q) if len(q) > 1 else pen.lineTo(q[0]); q = []
-    pen.closePath(); add('dot', pen.glyph(), 0)
+    for g, (glyph, moves) in dot_glyphs().items(): add(g, glyph, 0); gvar[g] = moves
 
     colour = {}
     for g in forms:
-        width, pts, t = hmtx[g][0], centres(font, g), f'{g}.form'
+        width, pts, t = hmtx[g][0], dots[g], f'{g}.form'
         twins[g] = [t]
         if pts: src_, gvar[t] = unfold(pts, width); add(t, composite(src_), width)
-        else:   glyph, gvar[t] = gap(width, glyf['dot']); add(t, glyph, width)
+        else:   add(t, gap(width), width)
         if g in loads or g == 'period':                                    # .load is the same moving glyph, painted orange
             ref = composite([(0, 0)])
             ref.components[0].glyphName = t; colour[f'{g}.load'] = [(t, 0)]
@@ -217,7 +236,7 @@ def build(src, out):
     extend_kerning(font, twins)
 
     fb = FontBuilder(font=font)
-    fb.setupFvar([('LINE', 0, 0, 100, 'Line')], [])
+    fb.setupFvar([('LINE', 0, 0, 100, 'Line'), ('DOTS', 100*SMALL, 100, 100*BIG, 'Dot size'), ('SQRE', 0, 0, 100, 'Square')], [])
     fb.setupGvar({g: gvar.get(g, []) for g in order})
     steady_widths(font)
     fb.setupCOLR(colour, version=0); fb.setupCPAL([[ORANGE]])

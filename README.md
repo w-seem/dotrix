@@ -7,7 +7,9 @@
 
 Dot matrix, but it moves.
 
-Dotrix is a font whose letters open out of a line of dots, up and down at once. The motion is inside the font file, so it needs a few lines of CSS and no JavaScript. It is built on [Geist Pixel](https://github.com/vercel/geist-font) Circle and weighs 53 KB.
+Dotrix is a font whose letters open out of a line of dots, up and down at once. The motion is inside the font file, so it needs a few lines of CSS and no JavaScript. It is built on [Geist Pixel](https://github.com/vercel/geist-font) Circle and weighs 47 KB.
+
+**[Play with it](https://dotrix-font.vercel.app)**: type your own sentence, change how it moves and copy the code.
 
 ## Use it
 
@@ -20,8 +22,6 @@ Copy `fonts/Dotrix.woff2` and `dotrix.css` into your project, then:
 <p class="dotrix-loading">Searching the web...</p>  <!-- moves, because of the three dots -->
 <p class="dotrix-loading">Done</p>              <!-- same class, stays still -->
 ```
-
-To see it running, open `index.html`.
 
 ## Loading text
 
@@ -42,12 +42,28 @@ Type `...` after a phrase and that phrase turns orange and starts to move. Delet
 | --- | --- |
 | `font-variation-settings: "LINE" 0` | the text (default) |
 | `font-variation-settings: "LINE" 100` | one flat line of dots |
+| `font-variation-settings: "DOTS" 30` to `140` | dot size in percent: 100 just touch, 140 run together |
+| `font-variation-settings: "SQRE" 0` to `100` | round dots to square pixels |
 | `font-feature-settings: "ss20" 1` | lets any text move, in its own colour, without `...` |
+
+`font-variation-settings` replaces itself, so set every value you use in one go: `"LINE" 0, "DOTS" 70`.
+
+Geist's alternate letters work too, still or moving: `ss01` and `ss02` (a), `ss03` (l), `ss04` (R), `ss05` (I), `ss06` (G) and `ss09` (zero).
 
 Animate with `steps(11)`. The letters are 11 rows of dots away from the line, so each step is exactly one row.
 
+## Will it slow things down?
+
+No. Still text costs nothing. In Chrome, 200 loading lines at once ran at 59 frames a second on a two-core machine with no graphics card. Two habits keep it that way:
+
+- Animate text that is loading or arriving, not everything on the page.
+- For the lightest result, size it so a dot is a whole number of pixels: `font-size` = pixels per dot ÷ 0.038. That also keeps the dots crisp.
+
+[Test it on your machine](https://dotrix-font.vercel.app).
+
 ## Good to know
 
+- Terminals can't animate fonts, so Dotrix only moves in a browser.
 - Basic Latin letters, numbers, punctuation and Western European accents move. The font's other characters display normally but stay still.
 - With reduced motion turned on, `dotrix.css` keeps everything still.
 - Tested in Chrome. If something looks off in another browser, please open an issue.
