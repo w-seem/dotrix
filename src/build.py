@@ -9,6 +9,8 @@ Motion  (gvar LINE) 0 is the word, 100 is one flat line through its middle. Goin
                     and no keyframes. Use steps(11): one step is exactly one dot row.
 Dots    (gvar DOTS) the size of every dot in percent. 100 just touch, 30 are specks, 140 run together.
         (gvar SQRE) 0 is a round dot, 100 is a square pixel.
+Small   (gvar opsz) under 48px the dots start to close up into solid strokes, fully by 14px, because dots
+                    thinner than a pixel only turn text grey. Browsers set this axis by themselves.
 Logic   (GSUB calt) a phrase followed by "..." swaps to .load glyphs, walking
                     right to left until it meets other punctuation.
 Colour  (COLR)      .load glyphs are orange; override with @font-palette-values.
@@ -17,7 +19,7 @@ Switch  (GSUB ss20) font-feature-settings: "ss20" 1 lets ANY text crumble and fo
 
 usage: python3 src/build.py src/GeistPixel-Circle.ttf fonts/Dotrix
 """
-import copy, sys
+import copy, itertools, sys
 from fontTools.ttLib import TTFont, newTable
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 from fontTools.fontBuilder import FontBuilder
@@ -33,7 +35,9 @@ REACH      = 11              # rows from the line to the furthest edge, so 11 st
 ORANGE     = (0xEE/255, 0x55/255, 0x22/255, 1.0)
 SMALL, BIG = .3, 1.4            # the ends of the DOTS axis, as a share of the normal dot
 ALTS       = ('ss01', 'ss02', 'ss03', 'ss04', 'ss05', 'ss06', 'ss09')   # Geist's alternate letters
-VERSION    = '0.100'
+TINY, LARGE = 14, 48           # px: solid strokes at TINY and below, separate dots from LARGE up
+SOLID      = 1.15                 # how big a dot is at TINY, so strokes hold their weight
+VERSION    = '0.110'
 COPYRIGHT  = ('Copyright 2026 The Geist Pixel Project Authors (https://github.com/vercel/geistpixel-font.git)\n'
               'Copyright 2026 The Geist Project Authors (https://github.com/vercel/geist-font)\n'
               'Copyright 2026 Waseem Thameem (https://github.com/w-seem/dotrix)')
@@ -64,12 +68,24 @@ def dot_glyphs():
             if i: pen.lineTo(pts[i])
             pen.qCurveTo(pts[i+1], pts[i+2])
         pen.closePath(); return pen.glyph(dropImpliedOnCurves=False)
-    turn = [(a - x, b - y) for (a, b), (x, y) in zip(square, ring)]           # round edge to square edge
-    part = lambda k, d: [(round(k*x), round(k*y)) for x, y in d] + [None]*4
-    small, big, sq, line = {'DOTS': (-1., -1., 0.)}, {'DOTS': (0., 1., 1.)}, {'SQRE': (0., 1., 1.)}, {'LINE': (start(1), 1., 1.)}
-    shape = [(sq, 1, turn), (small, SMALL - 1, ring), (big, BIG - 1, ring), (small | sq, SMALL - 1, turn), (big | sq, BIG - 1, turn)]
-    return {'dot':     (glyph(ring),         [TupleVariation(a, part(k, d)) for a, k, d in shape]),
-            'dot.gap': (glyph([(0, 0)]*12), [TupleVariation(line, part(1, ring))] + [TupleVariation(line | a, part(k, d)) for a, k, d in shape])}
+    axes = {'DOTS': [((-1., -1., 0.), SMALL), ((0., 1., 1.), BIG)], 'SQRE': [((0., 1., 1.), 1)], 'opsz': [((-1., -1., 0.), 1)]}
+    line = {'LINE': (start(1), 1., 1.)}
+    def look(DOTS=1, SQRE=0, opsz=0):                                    # the dot at one corner of the design space
+        size, flat = DOTS*(SOLID if opsz else 1), max(SQRE, opsz)
+        return [(size*(x + flat*(a - x)), size*(y + flat*(b - y))) for (x, y), (a, b) in zip(ring, square)]
+    def moves(base, always):                                             # what each corner adds to the corners below it
+        out, done = [], []
+        for n in range(len(axes) + 1):
+            for tags in itertools.combinations(axes, n):
+                for pick in itertools.product(*(axes[t] for t in tags)):
+                    region, want = dict(zip(tags, (r for r, _ in pick))), look(**dict(zip(tags, (v for _, v in pick))))
+                    have = [base] + [d for q, d in done if q.items() <= region.items()]
+                    add = [(x - sum(h[i][0] for h in have), y - sum(h[i][1] for h in have)) for i, (x, y) in enumerate(want)]
+                    done.append((region, add))
+                    if any(abs(v) > .5 for p in add for v in p): out.append(TupleVariation({**always, **region}, [(round(x), round(y)) for x, y in add] + [None]*4))
+        return out
+    none = [(0, 0)]*12
+    return {'dot': (glyph(ring), moves(ring, {})), 'dot.gap': (glyph(none), moves(none, line))}
 
 
 def composite(pts, dot='dot'):
@@ -236,7 +252,7 @@ def build(src, out):
     extend_kerning(font, twins)
 
     fb = FontBuilder(font=font)
-    fb.setupFvar([('LINE', 0, 0, 100, 'Line'), ('DOTS', 100*SMALL, 100, 100*BIG, 'Dot size'), ('SQRE', 0, 0, 100, 'Square')], [])
+    fb.setupFvar([('LINE', 0, 0, 100, 'Line'), ('DOTS', 100*SMALL, 100, 100*BIG, 'Dot size'), ('SQRE', 0, 0, 100, 'Square'), ('opsz', TINY, LARGE, LARGE, 'Optical size')], [])
     fb.setupGvar({g: gvar.get(g, []) for g in order})
     steady_widths(font)
     fb.setupCOLR(colour, version=0); fb.setupCPAL([[ORANGE]])

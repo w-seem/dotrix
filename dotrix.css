@@ -7,10 +7,14 @@
 }
 
 /* Letter spacing would leave gaps in the line of dots. */
-.dotrix, .dotrix-open, .dotrix-loading { font-family: "Dotrix", monospace; letter-spacing: 0; font-synthesis: none; }
+.dotrix, .dotrix-open, .dotrix-fold, .dotrix-loading { font-family: "Dotrix", monospace; letter-spacing: 0; font-synthesis: none; }
 
 /* Text that opens out of a line, once. Works on any text, in its own colour. */
 .dotrix-open { font-feature-settings: "ss20" 1; }
+
+/* Text with two states. Add the class "folded" to close it into a line, take it away to open it. */
+.dotrix-fold { font-feature-settings: "ss20" 1; font-variation-settings: "LINE" 0; }
+.dotrix-fold.folded { font-variation-settings: "LINE" 100; }
 
 /* Only what comes before "..." moves. Delete the dots and the text settles.
    "calt" is on by default, but browsers drop it as soon as text has letter spacing. */
@@ -25,6 +29,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .dotrix-fold    { transition: font-variation-settings .5s steps(11); }
   .dotrix-open    { animation: dotrix-open .5s steps(11) both; }
   .dotrix-loading { animation: dotrix-loading 2.6s steps(11) infinite; }
 }

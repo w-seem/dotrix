@@ -5,11 +5,11 @@
 
 # Dotrix
 
-Dot matrix, but it moves.
+A typeface made of dots. Any text can fold into a line and open again.
 
-Dotrix is a font whose letters open out of a line of dots, up and down at once. The motion is inside the font file, so it needs a few lines of CSS and no JavaScript. It is built on [Geist Pixel](https://github.com/vercel/geist-font) Circle and weighs 47 KB.
+It is a normal font first: install it, type with it, and it stays still. The fold is built into the font file, so when you want it, it takes a few lines of CSS and no JavaScript. It is built on [Geist Pixel](https://github.com/vercel/geist-font) Circle and weighs 47 KB.
 
-**[Play with it](https://dotrix-font.vercel.app)**: type your own sentence, change how it moves and copy the code.
+**[Play with it](https://dotrix-font.vercel.app)**: type your own sentence, fold it and copy the code.
 
 ## Use it
 
@@ -18,10 +18,46 @@ Copy `fonts/Dotrix.woff2` and `dotrix.css` into your project, then:
 ```html
 <link rel="stylesheet" href="dotrix.css">
 
+<p class="dotrix">Just text</p>                 <!-- a typeface, nothing moves -->
+<p class="dotrix-fold">A finished thought</p>   <!-- add the class "folded" to close it into a line -->
 <h1 class="dotrix-open">Hello</h1>              <!-- opens out of a line, once -->
 <p class="dotrix-loading">Searching the web...</p>  <!-- moves, because of the three dots -->
 <p class="dotrix-loading">Done</p>              <!-- same class, stays still -->
 ```
+
+## Folding
+
+A folded sentence is a line exactly as wide as the sentence, so nothing around it shifts sideways. That makes it a good closed state for things people may want to open again, like the steps an AI took. Shrink `line-height` with it and a list of thoughts becomes a small stack of lines:
+
+```css
+.thought {
+  font: 14px/1.7 "Dotrix";
+  font-feature-settings: "ss20" 1;
+  font-variation-settings: "LINE" 0;
+  transition: font-variation-settings .5s steps(11), line-height .5s steps(11);
+}
+.thought.folded {
+  font-variation-settings: "LINE" 100;
+  line-height: .5;
+}
+```
+
+Folded text is still text to a screen reader. If folding means "closed" in your design, say so: put `aria-expanded` on the button and `aria-hidden` on what it closes.
+
+## Small sizes
+
+Dots thinner than a pixel turn text grey. So below 48px the dots start to close up, and by 14px every stroke is solid. This is a standard optical size axis (`opsz`), which browsers set by themselves.
+
+Contrast on screen, measured in Chrome on a standard display:
+
+| Size | Black text, dots apart | Black text, now | Grey text (`#666`), dots apart | Grey text, now |
+| --- | --- | --- | --- | --- |
+| 12px | 5.8 | 13.3 | 2.9 | 4.5 |
+| 14px | 5.3 | 15.8 | 2.8 | 4.9 |
+| 16px | 5.0 | 17.1 | 2.7 | 5.1 |
+| 20px | 4.7 | 19.4 | 2.6 | 5.7 |
+
+To keep separate dots at every size, use `font-optical-sizing: none`.
 
 ## Loading text
 
@@ -54,7 +90,7 @@ Animate with `steps(11)`. The letters are 11 rows of dots away from the line, so
 
 ## Will it slow things down?
 
-No. Still text costs nothing. In Chrome, 200 loading lines at once ran at 59 frames a second on a two-core machine with no graphics card. Two habits keep it that way:
+No. Still text costs nothing. In Chrome, 200 loading lines at once stayed above 55 frames a second on a two-core machine with no graphics card. Two habits keep it that way:
 
 - Animate text that is loading or arriving, not everything on the page.
 - For the lightest result, size it so a dot is a whole number of pixels: `font-size` = pixels per dot ÷ 0.038. That also keeps the dots crisp.
