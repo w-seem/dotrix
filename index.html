@@ -213,7 +213,7 @@ function tick(t) {
     if (!f.el.isConnected) return false;
     const p = Math.min(1, (t - f.start) / FLIGHT), e = p < .5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2;
     const box = f.el.getBoundingClientRect(), color = f.el.classList.contains('doubt') ? '#ee8800' : ink;
-    for (const d of f.dots) dot(d.fx + (box.x - r.x + d.x - d.fx) * e, d.fy + (box.y - r.y + d.y - d.fy) * e, 1.6 - .3 * e, color);
+    if (p < 1) for (const d of f.dots) dot(d.fx + (box.x - r.x + d.x - d.fx) * e, d.fy + (box.y - r.y + d.y - d.fy) * e, 1.6 - .3 * e, color);
     if (p < 1) return true;
     f.el.classList.remove('flying'); return false;
   });
