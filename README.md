@@ -13,7 +13,8 @@ It is a normal font first: install it, type with it, and it stays still. The fol
 
 ## Speak into it
 
-The front page records you, shows the sound as dots and gathers those dots into your words in Dotrix.
+The front page records you, shows the sound as dots and forms your words in Dotrix as you speak.
+After you stop, tap a wrong word to retype it, or record again.
 It uses the browser's own speech recognition (Chrome, Edge, Safari), so there is no server and no model.
 The browser may send the audio to its maker. A word is marked to check when the recogniser offers another reading of it, which is only a hint.
 

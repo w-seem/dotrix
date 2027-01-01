@@ -98,13 +98,13 @@ svg { display: block; flex: none; }
 
 /* ---------- speak: sound as dots, dots as words ---------- */
 .after-intro.demo { width: 100%; display: flex; flex-direction: column; align-items: center; }
-#stage { position: relative; display: grid; align-items: center; width: 100%; max-width: 560px; min-height: 140px; margin-top: 8px; text-align: center; font: 32px/1.5 "Dotrix", monospace; font-optical-sizing: none; font-feature-settings: "ss20" 1; font-synthesis: none; overflow-wrap: anywhere; }
+#stage { position: relative; display: grid; align-items: center; width: 100%; max-width: 560px; min-height: 180px; margin-top: 8px; text-align: center; font: 32px/1.5 "Dotrix", monospace; font-optical-sizing: none; font-feature-settings: "ss20" 1; font-synthesis: none; overflow-wrap: anywhere; }
 @media (max-width: 480px) { #stage { font-size: 28px; } }
 #dots { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-#msg { padding-block: 12px; }
-#msg.hidden { visibility: hidden; }
+#msg { padding: 12px 0 64px; } /* the sound runs under the words */
 /* A word is unsure (round orange dots), folded (a line) or sure (solid). All three axes, every time. */
-.w { display: inline-block; cursor: pointer; font-variation-settings: "LINE" 0, "DOTS" 110, "SQRE" 100; }
+.w { display: inline-block; cursor: pointer; white-space: nowrap; font-variation-settings: "LINE" 0, "DOTS" 110, "SQRE" 100; }
+.w.flying { opacity: 0; }
 .w.raw { font-variation-settings: "LINE" 0, "DOTS" 108, "SQRE" 0; }
 .w.folded { font-variation-settings: "LINE" 100, "DOTS" 108, "SQRE" 0; }
 .w.doubt { font-variation-settings: "LINE" 0, "DOTS" 108, "SQRE" 0; color: var(--accent); text-decoration: underline 1px var(--accent); text-underline-offset: 7px; text-decoration-skip-ink: none; }
@@ -114,6 +114,7 @@ svg { display: block; flex: none; }
 #choices.show { visibility: visible; }
 #choices input { width: 128px; padding: 6px 10px; border: 1.5px solid var(--accent); border-radius: 4px; background: transparent; color: var(--ink); font: 16px/16px "Plex Sans", system-ui, sans-serif; text-align: center; }
 .controls { margin-top: 16px; }
+@media (max-width: 480px) { .controls { gap: 6px; } .controls .btn { padding-inline: 8px; } #stage { min-height: 150px; } footer { margin-top: 20px; } }
 .btn:disabled { opacity: .4; cursor: default; --hover: 0%; }
 footer { margin-top: 32px; text-align: center; font: 12px/20px "Plex Sans", system-ui, sans-serif; color: var(--body); }
 footer nav { display: flex; justify-content: center; gap: 8px; margin-top: 8px; }
@@ -136,8 +137,8 @@ footer nav { display: flex; justify-content: center; gap: 8px; margin-top: 8px; 
 @keyframes open { from { font-variation-settings: "LINE" 100, "DOTS" 120, "SQRE" 0; } to { font-variation-settings: "LINE" 0, "DOTS" 120, "SQRE" 0; } }
 @media (prefers-reduced-motion: no-preference) {
   .w { transition: font-variation-settings .5s steps(11); }
-  #msg { transition: opacity .25s; }
-  .w.raw { transition: none; }
+  .w { transition: font-variation-settings .5s steps(11), opacity .2s; }
+  .w.raw { transition: opacity .2s; }
 }
 @media (prefers-reduced-motion: reduce) {
   :root, .btn, .icon svg { transition: none; }
@@ -194,115 +195,113 @@ const ctx = canvas.getContext('2d');
 const announce = text => { const p = document.createElement('p'); p.textContent = text; say.replaceChildren(p); };
 const tell = text => { note.textContent = text; announce(text); };
 
-/* ----- dots ----- */
-let dots = [], raf = 0, run = 0, level = 0, meter = null;
-function size() {
-  const r = stage.getBoundingClientRect(), k = devicePixelRatio || 1;
-  canvas.width = r.width * k; canvas.height = r.height * k; ctx.setTransform(k, 0, 0, k, 0, 0);
-  return r;
-}
-function paint(list) {
-  const r = size(), ink = getComputedStyle(root).getPropertyValue('--ink');
-  ctx.clearRect(0, 0, r.width, r.height);
-  for (const d of list) { ctx.fillStyle = d.orange ? '#ee8800' : ink; ctx.beginPath(); ctx.arc(d.x, d.y, d.s || 1.7, 0, 7); ctx.fill(); }
-}
-// A row of dot columns; each column is as tall as the sound at that moment.
-function wave(history) {
-  const r = stage.getBoundingClientRect(), gap = 7, n = Math.floor(Math.min(r.width, 420) / gap), x0 = (r.width - n * gap) / 2, mid = r.height / 2, list = [];
+/* ----- dots: one canvas holds the sound, and the dots on their way into words ----- */
+let raf = 0, run = 0, meter = null, loudness = null, history = [], flights = [];
+const FLIGHT = 550;
+// The sound, as columns of dots along the foot of the stage.
+function wave(w, h) {
+  const gap = 7, n = Math.floor(Math.min(w, 420) / gap), x0 = (w - n * gap) / 2, mid = h - 30, list = [];
   for (let i = 0; i < n; i++) {
-    const v = history[history.length - 1 - Math.abs(i - (n >> 1))] || 0, half = Math.round(v * 7);
+    const v = history[history.length - 1 - Math.abs(i - (n >> 1))] || 0, half = Math.round(v * 4);
     for (let j = -half; j <= half; j++) list.push({ x: x0 + i * gap, y: mid + j * 6 });
   }
   return list;
 }
-function listenWave(loudness) {
-  cancelAnimationFrame(raf);
-  const history = []; let last = 0;
-  const tick = t => {
-    if (t - last > 45) { last = t; history.push(calm.matches ? .15 : loudness(t)); if (history.length > 60) history.shift(); dots = wave(history); paint(dots); }
-    raf = requestAnimationFrame(tick);
-  };
-  raf = requestAnimationFrame(tick);
+let stepped = 0;
+function tick(t) {
+  const r = stage.getBoundingClientRect(), k = devicePixelRatio || 1, ink = getComputedStyle(root).getPropertyValue('--ink');
+  if (canvas.width !== Math.round(r.width * k) || canvas.height !== Math.round(r.height * k)) { canvas.width = Math.round(r.width * k); canvas.height = Math.round(r.height * k); }
+  ctx.setTransform(k, 0, 0, k, 0, 0); ctx.clearRect(0, 0, r.width, r.height);
+  const dot = (x, y, size, color) => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, size, 0, 7); ctx.fill(); };
+  if (loudness && t - stepped > 45) { stepped = t; history.push(calm.matches ? .15 : loudness(t)); if (history.length > 60) history.shift(); }
+  const sound = loudness ? wave(r.width, r.height) : [];
+  for (const d of sound) dot(d.x, d.y, 1.6, ink);
+  flights = flights.filter(f => {
+    if (!f.el.isConnected) return false;
+    const p = Math.min(1, (t - f.start) / FLIGHT), e = p < .5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2;
+    const box = f.el.getBoundingClientRect(), color = f.el.classList.contains('doubt') ? '#ee8800' : ink;
+    for (const d of f.dots) dot(d.fx + (box.x - r.x + d.x - d.fx) * e, d.fy + (box.y - r.y + d.y - d.fy) * e, 1.6 - .3 * e, color);
+    if (p < 1) return true;
+    f.el.classList.remove('flying'); return false;
+  });
+  raf = loudness || flights.length ? requestAnimationFrame(tick) : 0;
 }
-// Where the letters of the words on the page are, as dot positions.
-function targets() {
-  const r = stage.getBoundingClientRect(), off = document.createElement('canvas'), o = off.getContext('2d', { willReadFrequently: true }), list = [];
-  off.width = Math.ceil(r.width); off.height = Math.ceil(r.height);
-  const px = parseFloat(getComputedStyle(stage).fontSize);
-  o.font = `${px}px Dotrix`; o.textBaseline = 'middle'; o.textAlign = 'center';
-  for (const w of msg.children) { const b = w.getBoundingClientRect(); o.fillText(w.textContent, b.x - r.x + b.width / 2, b.y - r.y + b.height / 2); }
-  const data = o.getImageData(0, 0, off.width, off.height).data, step = 3;
-  for (let y = 1; y < off.height; y += step) for (let x = 1; x < off.width; x += step) if (data[(y * off.width + x) * 4 + 3] > 110) list.push({ x, y });
-  return list.sort((a, b) => a.x - b.x);
-}
-// The dots of the sound travel into the letters.
-function gather(id, done) {
-  cancelAnimationFrame(raf);
-  if (calm.matches) { paint([]); return done(); }
-  const to = targets(), from = (dots.length ? [...dots] : wave([.2])).sort((a, b) => a.x - b.x);
-  const start = performance.now();
-  const tick = t => {
-    if (id !== run) return;
-    const p = Math.min(1, (t - start) / 900);
-    paint(to.map((d, i) => {
-      const f = from[Math.floor(i * from.length / to.length)], q = Math.min(1, Math.max(0, p * 1.35 - (d.x / stage.clientWidth) * .35)), e = q < .5 ? 4 * q ** 3 : 1 - (-2 * q + 2) ** 3 / 2;
-      return { x: f.x + (d.x - f.x) * e, y: f.y + (d.y - f.y) * e, s: 1.7 - .4 * e };
-    }));
-    if (p < 1) raf = requestAnimationFrame(tick); else done();
-  };
-  raf = requestAnimationFrame(tick);
+const animate = () => { if (!raf) raf = requestAnimationFrame(tick); };
+function still() { cancelAnimationFrame(raf); raf = 0; loudness = null; flights = []; history = []; ctx.clearRect(0, 0, canvas.width, canvas.height); }
+// Send dots from the sound into the letters of one word.
+function fly(el) {
+  if (calm.matches) return;
+  const box = el.getBoundingClientRect(), r = stage.getBoundingClientRect();
+  const off = document.createElement('canvas'), o = off.getContext('2d', { willReadFrequently: true });
+  off.width = Math.max(1, Math.ceil(box.width)); off.height = Math.max(1, Math.ceil(box.height));
+  o.font = `${parseFloat(getComputedStyle(stage).fontSize)}px Dotrix`; o.textBaseline = 'middle'; o.textAlign = 'center';
+  o.fillText(el.textContent, off.width / 2, off.height / 2);
+  const data = o.getImageData(0, 0, off.width, off.height).data, sound = wave(r.width, r.height), dots = [];
+  for (let y = 1; y < off.height; y += 3) for (let x = 1; x < off.width; x += 3) if (data[(y * off.width + x) * 4 + 3] > 110) {
+    const f = sound[Math.floor(Math.random() * sound.length)] || { x: r.width / 2, y: r.height - 30 };
+    dots.push({ x, y, fx: f.x, fy: f.y });
+  }
+  flights = flights.filter(f => f.el !== el);
+  el.classList.add('flying');
+  flights.push({ el, dots, start: performance.now() });
+  animate();
 }
 
 /* ----- words ----- */
-let editing = null;
+let editing = null, live = false;
 function close() { choices.classList.remove('show'); editing?.setAttribute('aria-expanded', 'false'); editing = null; }
-// entries: [{ text, others: [other readings] }]
-function form(entries, id) {
-  close();
-  msg.replaceChildren(); msg.style.opacity = '0'; msg.classList.remove('hidden');
+const bare = w => w.toLowerCase().replace(/[^\p{L}\p{N}']/gu, '');
+const label = w => w.setAttribute('aria-label', w.others.length ? `${w.textContent}, check this` : w.textContent);
+// Bring the page up to date with what has been heard so far. Only new or changed words fly in.
+function show(entries) {
+  const words = [...msg.children], fresh = [];
   entries.forEach(({ text, others }, i) => {
-    const w = document.createElement('span');
-    w.className = 'w raw'; w.textContent = text; w.others = others; w.tabIndex = 0;
-    w.setAttribute('role', 'button'); w.setAttribute('aria-expanded', 'false');
-    w.setAttribute('aria-label', others.length ? `${text}, check this` : text);
-    if (others.length) w.classList.add('doubt');
-    msg.append(i ? ' ' : '', w);
+    let w = words[i];
+    if (!w) {
+      w = document.createElement('span'); w.className = 'w raw'; w.tabIndex = 0;
+      w.setAttribute('role', 'button'); w.setAttribute('aria-expanded', 'false');
+      msg.append(i ? ' ' : '', w); fresh.push(w);
+    } else if (bare(w.textContent) !== bare(text)) fresh.push(w);
+    w.textContent = text; w.others = others; label(w);
+    w.classList.toggle('doubt', others.length > 0);
   });
-  note.textContent = '';
-  gather(id, () => {
+  for (let i = entries.length; i < words.length; i++) { words[i].previousSibling?.remove(); words[i].remove(); }
+  fresh.forEach(fly);
+}
+// Recording is over: sure words fold to a line and open solid.
+function settle(id) {
+  live = false; loudness = null; history = [];
+  animate();
+  setTimeout(() => {
     if (id !== run) return;
-    msg.style.opacity = '1';
-    setTimeout(() => {
-      if (id !== run) return;
-      paint([]); dots = [];
-      const words = [...msg.children];
-      words.forEach(w => { w.classList.remove('raw'); if (!w.classList.contains('doubt') && !calm.matches) w.classList.add('folded'); });
-      setTimeout(() => words.forEach(w => w.classList.remove('folded')), 500);
-      note.textContent = entries.some(e => e.others.length) ? 'tap the orange word to check it' : 'tap a word to fix it';
-      announce(entries.map(e => e.others.length ? `${e.text}, check this` : e.text).join(' '));
-    }, calm.matches ? 0 : 260);
-  });
+    const words = [...msg.children];
+    words.forEach(w => { w.classList.remove('raw', 'flying'); if (!w.classList.contains('doubt') && !calm.matches) w.classList.add('folded'); });
+    setTimeout(() => words.forEach(w => w.classList.remove('folded')), 500);
+    note.textContent = 'tap a wrong word to retype it';
+    announce(words.map(w => w.getAttribute('aria-label')).join(' '));
+  }, calm.matches ? 0 : FLIGHT + 100);
 }
 function edit(w) {
+  if (live || w.classList.contains('raw')) return;
   if (editing === w) return close();
   close(); editing = w; w.setAttribute('aria-expanded', 'true');
   choices.replaceChildren();
-  for (const option of w.others.length ? [...w.others, w.textContent] : []) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = option;
-    b.onclick = () => fix(option); choices.append(b);
-  }
+  const add = (text, onclick) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = text; b.onclick = onclick; choices.append(b); };
+  for (const option of w.others) add(option, () => fix(option));
   const input = document.createElement('input');
-  input.value = w.textContent; input.setAttribute('aria-label', 'Type the word'); input.enterKeyHint = 'done';
-  input.onkeydown = e => { if (e.key === 'Enter' && input.value.trim()) fix(input.value.trim()); };
-  choices.append(input); choices.classList.add('show');
-  choices.firstElementChild.focus({ preventScroll: true });
+  input.value = w.textContent; input.setAttribute('aria-label', 'Retype the word'); input.autocapitalize = 'off'; input.enterKeyHint = 'done';
+  input.onkeydown = e => { if (e.key === 'Enter') fix(input.value.trim()); };
+  choices.append(input); add('save', () => fix(input.value.trim()));
+  choices.classList.add('show');
+  input.focus({ preventScroll: true }); input.select();
 }
-// Sure: fold to a line, then open solid.
+// Sure: fold to a line, then open solid. Saving nothing removes the word.
 function fix(text) {
   const w = editing; close();
+  if (!text) { (w.previousSibling || w.nextSibling)?.nodeType === 3 && (w.previousSibling || w.nextSibling).remove(); w.remove(); return announce('word removed'); }
   w.focus({ preventScroll: true });
   w.classList.remove('doubt'); w.others = [];
-  const land = () => { w.textContent = text; w.setAttribute('aria-label', text); w.classList.remove('folded'); announce(text); };
+  const land = () => { w.textContent = text; label(w); w.classList.remove('folded'); announce(text); };
   if (calm.matches) return land();
   w.classList.add('folded'); setTimeout(land, 500);
 }
@@ -311,48 +310,57 @@ msg.onkeydown = e => { if (e.target.matches('.w') && (e.key === 'Enter' || e.key
 main.onkeydown = e => { if (e.key === 'Escape' && editing) { const w = editing; close(); w.focus(); } };
 
 /* ----- listening ----- */
-let rec = null;
-const bare = w => w.toLowerCase().replace(/[^\p{L}\p{N}']/gu, '');
+let rec = null, recorded = false;
+const android = /Android/.test(navigator.userAgent);
 // The recogniser may offer other readings. A word that differs between them is one to check.
 function read(results) {
-  const entries = [];
+  const parts = [];
   for (const result of results) {
     const readings = [...result].map(a => a.transcript.trim().split(/\s+/).filter(Boolean));
     const best = readings[0] || [];
-    best.forEach((text, i) => {
+    const part = best.map((text, i) => {
       const others = new Map();
       for (const alt of readings.slice(1)) if (alt.length === best.length && bare(alt[i]) !== bare(text)) others.set(bare(alt[i]), alt[i]);
-      entries.push({ text, others: [...others.values()].slice(0, 3) });
+      return { text, others: [...others.values()].slice(0, 3) };
     });
+    // Chrome on Android can repeat the whole phrase so far in each new result.
+    const last = parts.at(-1), join = p => p.map(e => bare(e.text)).join(' ');
+    if (android && last?.length && join(part).startsWith(join(last))) parts.pop();
+    parts.push(part);
   }
-  return entries;
+  return parts.flat();
 }
-function release() {
-  meter?.stream.getTracks().forEach(t => t.stop()); meter?.audio.close(); meter = null;
-}
-function button(recording) { $('speak').querySelector('span').textContent = recording ? 'stop' : 'speak'; }
+function release() { meter?.stream.getTracks().forEach(t => t.stop()); meter?.audio.close(); meter = null; }
+function button() { $('speak').querySelector('span').textContent = live ? 'stop' : recorded ? 're-record' : 'speak'; }
+function reset() { rec?.abort(); rec = null; release(); still(); close(); msg.replaceChildren(); live = false; }
 async function listen() {
   const id = ++run;
-  release(); close(); msg.classList.add('hidden'); msg.replaceChildren();
-  button(true); tell('listening');
-  const results = []; let heardAt = 0, over = false, failed = '';
+  reset(); live = true; button(); tell('listening');
+  let heard = [], current = [], heardAt = 0, over = false, stopping = false, failed = '';
   const end = () => {
     if (over || id !== run) return;
-    over = true; rec = null; release(); button(false);
-    const entries = read(results);
-    if (entries.length && !failed) return form(entries, id);
-    cancelAnimationFrame(raf); paint(wave([]));
+    over = true; rec = null; release(); live = false;
+    if (msg.children.length) { recorded = true; button(); return settle(id); }
+    still(); button();
     tell(failed === 'not-allowed' || failed === 'service-not-allowed' ? 'the microphone or speech recognition is blocked for this page'
       : failed === 'network' ? 'speech recognition could not be reached' : failed === 'audio-capture' ? 'no microphone found'
       : failed && failed !== 'no-speech' && failed !== 'aborted' ? 'speech recognition failed, try again' : 'nothing heard, try again');
   };
   const r = rec = new Recognition();
   r.lang = navigator.language || 'en-US'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 5;
-  r.onresult = e => { results.length = 0; results.push(...e.results); heardAt = performance.now(); note.textContent = results.map(x => x[0].transcript).join(' ').trim().slice(-48); };
-  r.onerror = e => { failed = results.length ? '' : e.error; };
-  r.onend = end;
-  r.finish = () => { button(false); r.stop(); setTimeout(end, 2500); };  // some browsers never report the end
-  listenWave(t => meter ? meter.read() : t - heardAt < 600 ? .25 + Math.random() * .7 : .05 + Math.random() * .08);
+  r.onresult = e => { if (id !== run) return; current = [...e.results]; heardAt = performance.now(); note.textContent = 'listening'; show(read([...heard, ...current])); };
+  r.onerror = e => { if (e.error !== 'no-speech') failed = e.error; };
+  // Browsers end a session at a pause. Carry on until stop is pressed, or nothing is said for a while.
+  r.onend = () => {
+    if (over || id !== run) return;
+    heard.push(...current); current = [];
+    if (!stopping && !failed && performance.now() - (heardAt || begun) < 15000) { try { return r.start(); } catch {} }
+    end();
+  };
+  r.finish = () => { stopping = true; live = false; button(); r.stop(); setTimeout(end, 2500); };  // some browsers never report the end
+  const begun = performance.now();
+  loudness = t => meter ? meter.read() : t - heardAt < 600 ? .25 + Math.random() * .7 : .05 + Math.random() * .08;
+  animate();
   if (!phone) {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -365,17 +373,19 @@ async function listen() {
   if (id !== run || over) return;
   try { r.start(); } catch { failed = 'start'; end(); }
 }
-// The same journey without a microphone.
+// The same thing without a microphone, one word at a time.
 function sample() {
   const id = ++run;
-  rec?.abort(); rec = null; release(); button(false); close();
-  msg.classList.add('hidden'); msg.replaceChildren(); note.textContent = 'a sample, no microphone';
+  reset(); recorded = false; button(); note.textContent = 'a sample, no microphone';
   const entries = [['Tell'], ['Shiv on', 'Siobhan', 'Shivon'], ['we'], ['meet'], ['at'], ['two.']].map(([text, ...others]) => ({ text, others }));
-  if (calm.matches) return form(entries, id);
-  listenWave(t => Math.max(.05, Math.abs(Math.sin(t / 140) * Math.sin(t / 370)) * .9));
-  setTimeout(() => { if (id === run) form(entries, id); }, 1600);
+  if (calm.matches) { show(entries); return settle(id); }
+  live = true;
+  loudness = t => Math.max(.05, Math.abs(Math.sin(t / 140) * Math.sin(t / 370)) * .9);
+  animate();
+  entries.forEach((_, i) => setTimeout(() => { if (id === run) show(entries.slice(0, i + 1)); }, 500 + 380 * i));
+  setTimeout(() => { if (id === run) settle(id); }, 500 + 380 * entries.length);
 }
-$('speak').onclick = () => { if (rec && $('speak').textContent.trim() === 'stop') rec.finish(); else listen(); };
+$('speak').onclick = () => { if (rec && live) rec.finish(); else listen(); };
 $('sample').onclick = sample;
 if (!Recognition) { $('speak').disabled = true; }
 
