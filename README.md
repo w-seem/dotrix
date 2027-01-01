@@ -9,13 +9,7 @@ A typeface made of dots. Any text can fold into a line and open again.
 
 It is a normal font first: install it, type with it, and it stays still. The fold is built into the font file, so when you want it, it takes a few lines of CSS and no JavaScript. It is built on [Geist Pixel](https://github.com/vercel/geist-font) Circle and weighs 47 KB.
 
-**[See it work](https://dotrix-font.vercel.app)**: dictation that shows you which words to check.
-
-## Check before you send
-
-Dictation gets names wrong, and people often notice after sending: [the demo](https://dotrix-font.vercel.app) shows which words to check before you do.
-Dots that stay round and underlined mean "check this"; words that fold and open solid are settled.
-The demo is scripted: there is no mic, no speech recognition, no confidence score and nothing is sent.
+**[Play with it](https://dotrix-font.vercel.app)**: type your own sentence, fold it and copy the code.
 
 ## Use it
 
