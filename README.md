@@ -11,6 +11,12 @@ It is a normal font first: install it, type with it, and it stays still. The fol
 
 **[Play with it](https://dotrix-font.vercel.app)**: type your own sentence, fold it and copy the code.
 
+## Check before you send
+
+Dictation gets names wrong, and people often notice after sending: [the demo](https://dotrix-font.vercel.app/demo/) shows which words to check before you do.
+Dots that stay round and underlined mean "check this"; words that fold and open solid are settled.
+The demo is scripted: there is no mic, no speech recognition, no confidence score and nothing is sent.
+
 ## Use it
 
 Copy `fonts/Dotrix.woff2` and `dotrix.css` into your project, then:
