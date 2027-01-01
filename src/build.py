@@ -19,10 +19,11 @@ Switch  (GSUB ss20) font-feature-settings: "ss20" 1 lets ANY text crumble and fo
 
 usage: python3 src/build.py src/GeistPixel-Circle.ttf fonts/Dotrix
 """
-import copy, itertools, sys
+import copy, itertools, sys, unicodedata
 from fontTools.ttLib import TTFont, newTable
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 from fontTools.fontBuilder import FontBuilder
+from fontTools.otlLib.builder import buildStatTable
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib.tables import otTables as ot
 from fontTools.varLib import builder
@@ -32,12 +33,12 @@ from fontTools.ttLib.tables.TupleVariation import TupleVariation
 PITCH, R   = 38, 19          # Geist Pixel's grid step and dot radius
 LINE       = (7, 8)          # the two dot rows that form the line; letters span rows -4 to 18
 REACH      = 11              # rows from the line to the furthest edge, so 11 steps open any letter
-ORANGE     = (0xEE/255, 0x55/255, 0x22/255, 1.0)
+ORANGE     = (0xEE/255, 0x88/255, 0x00/255, 1.0)
 SMALL, BIG = .3, 1.4            # the ends of the DOTS axis, as a share of the normal dot
 ALTS       = ('ss01', 'ss02', 'ss03', 'ss04', 'ss05', 'ss06', 'ss09')   # Geist's alternate letters
 TINY, LARGE = 14, 48           # px: solid strokes at TINY and below, separate dots from LARGE up
 SOLID      = 1.15                 # how big a dot is at TINY, so strokes hold their weight
-VERSION    = '0.110'
+VERSION    = '0.120'
 COPYRIGHT  = ('Copyright 2026 The Geist Pixel Project Authors (https://github.com/vercel/geistpixel-font.git)\n'
               'Copyright 2026 The Geist Project Authors (https://github.com/vercel/geist-font)\n'
               'Copyright 2026 Waseem Thameem (https://github.com/w-seem/dotrix)')
@@ -205,7 +206,8 @@ def build(src, out):
     for g, pts in dots.items():
         if pts: glyf.glyphs[g] = composite(pts)
 
-    chars = [chr(c) for c in cmap if 0x21 <= c < 0x7F or 0xC0 <= c <= 0xFF or c in (0x2018, 0x2019, 0x2013, 0x2014)]
+    # letters, numbers, punctuation and symbols; not spaces, controls or combining accents
+    chars = [chr(c) for c in sorted(cmap) if unicodedata.category(chr(c))[0] in 'LNPS']
     loads = ['space', cmap[0xA0]] + list(dict.fromkeys(cmap[ord(c)] for c in chars if c not in STOPS))
     loads += [g for g in ('fi', 'fl', 'A_I.liga', 'U_I.liga') if g in glyf.glyphs and g not in loads]
 
@@ -216,8 +218,7 @@ def build(src, out):
                 for a, b in getattr(st, 'ExtSubTable', st).mapping.items(): alt.setdefault(a, {})[b] = 1
     loads += [b for g in list(loads) for b in alt.get(g, ()) if b not in loads]
 
-    forms = loads + [g for g in dict.fromkeys(cmap[c] for c in cmap if 0x21 <= c < 0x7F or 0xA1 <= c <= 0xFF
-             or c in (0x201C, 0x201D, 0x2022, 0x2026)) if g not in loads]      # everything ss20 can move
+    forms = loads + [g for g in dict.fromkeys(cmap[ord(c)] for c in chars) if g not in loads]      # everything ss20 can move
 
     order, gvar, twins = list(font.getGlyphOrder()), {}, {}
     def add(name, glyph, width):
@@ -244,15 +245,16 @@ def build(src, out):
     fea = '\n'.join(
         ['languagesystem DFLT dflt;'] +
         ['lookup DOT { sub period by period.load; } DOT;'] +
-        [f"feature ss20 {{ sub [{' '.join(forms)}] by [{' '.join(g + '.form' for g in forms)}]; }} ss20;"] +
         ['feature calt {', '  lookup SPLIT { sub ellipsis by period period period; } SPLIT;',
          "  lookup DOTS { sub period' lookup DOT period' lookup DOT period' lookup DOT; } DOTS;",
-         f"  lookup SPREAD {{ rsub [{names}]' [period.load {twin[1:-1]}] by {twin}; }} SPREAD;", '} calt;'])
-    append_features(font, fea, 'ss20', 'calt')
+         f"  lookup SPREAD {{ rsub [{names}]' [period.load {twin[1:-1]}] by {twin}; }} SPREAD;", '} calt;'] +
+        [f"feature ss20 {{ sub [{' '.join(forms)}] by [{' '.join(g + '.form' for g in forms)}]; }} ss20;"])
+    append_features(font, fea, 'calt', 'ss20')
     extend_kerning(font, twins)
 
     fb = FontBuilder(font=font)
-    fb.setupFvar([('LINE', 0, 0, 100, 'Line'), ('DOTS', 100*SMALL, 100, 100*BIG, 'Dot size'), ('SQRE', 0, 0, 100, 'Square'), ('opsz', TINY, LARGE, LARGE, 'Optical size')], [])
+    fb.setupFvar([('LINE', 0, 0, 100, 'Line'), ('DOTS', 100*SMALL, 100, 100*BIG, 'Dot size'), ('SQRE', 0, 0, 100, 'Square'), ('opsz', TINY, LARGE, LARGE, 'Optical size')],
+                 [dict(stylename=n, location=dict(LINE=line, DOTS=100, SQRE=square, opsz=LARGE)) for n, line, square in (('Regular', 0, 0), ('Square', 0, 100), ('Line', 100, 0))])
     fb.setupGvar({g: gvar.get(g, []) for g in order})
     steady_widths(font)
     fb.setupCOLR(colour, version=0); fb.setupCPAL([[ORANGE]])
@@ -265,6 +267,13 @@ def build(src, out):
     font['OS/2'].achVendID, font['head'].fontRevision = 'NONE', float(VERSION)   # not Vercel's build, so not their tag
     for i in (16, 17, 21, 22, 25): name.removeNames(nameID=i)
     if 'meta' in font: del font['meta']
+    rest = 0x2                                            # "leave this out of the style's name"
+    buildStatTable(font, [
+        dict(tag='LINE', name='Line', values=[dict(value=0, name='Text', flags=rest), dict(value=100, name='Line')]),
+        dict(tag='DOTS', name='Dot size', values=[dict(value=100, name='Normal', flags=rest)]),
+        dict(tag='SQRE', name='Square', values=[dict(value=0, name='Round', flags=rest), dict(value=100, name='Square')]),
+        dict(tag='opsz', name='Optical size', values=[dict(value=LARGE, name='Display', flags=rest), dict(value=TINY, name='Small')])],
+        elidedFallbackName=2)
     gasp = newTable('gasp'); gasp.version = 1; gasp.gaspRange = {0xFFFF: 0x000A}; font['gasp'] = gasp
     font['head'].flags &= ~0x1C
     font.save(out + '.ttf'); font.flavor = 'woff2'; font.save(out + '.woff2')

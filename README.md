@@ -7,7 +7,7 @@
 
 A typeface made of dots. Any text can fold into a line and open again.
 
-It is a normal font first: install it, type with it, and it stays still. The fold is built into the font file, so when you want it, it takes a few lines of CSS and no JavaScript. It is built on [Geist Pixel](https://github.com/vercel/geist-font) Circle and weighs 47 KB.
+It is a normal font first: install it, type with it, and it stays still. The fold is built into the font file, so when you want it, it takes a few lines of CSS and no JavaScript. It is built on [Geist Pixel](https://github.com/vercel/geist-font) Circle and weighs 64 KB.
 
 **[See it](https://dotrix-font.vercel.app)**: speak and watch the dots turn into your words.
 
@@ -105,7 +105,7 @@ No. Still text costs nothing. In Chrome, 200 loading lines at once stayed above 
 ## Good to know
 
 - Terminals can't animate fonts, so Dotrix only moves in a browser.
-- Basic Latin letters, numbers, punctuation and Western European accents move. The font's other characters display normally but stay still.
+- Every letter, number and symbol in the font moves, Latin only. Combining accents typed as separate characters stay still, and other scripts fall back to another font.
 - With reduced motion turned on, `dotrix.css` keeps everything still.
 - Tested in Chrome. If something looks off in another browser, please open an issue.
 
