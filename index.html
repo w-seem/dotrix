@@ -3,402 +3,194 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dotrix: a typeface made of dots that folds into a line</title>
-<meta name="description" content="A free typeface made of dots. Any text can fold into a line and open again, and it stays readable at 14px. Try your own sentence and copy the CSS.">
+<title>Dotrix: check before you send</title>
+<meta name="description" content="Dictation that shows you which words to check. A scripted demo set in Dotrix.">
 <meta property="og:title" content="Dotrix">
-<meta property="og:description" content="A typeface made of dots. Any text can fold into a line and open again.">
+<meta property="og:description" content="Dictation that shows you which words to check.">
 <meta property="og:image" content="https://dotrix-font.vercel.app/docs/card.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="color-scheme" content="light dark">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 4' fill='%23e52'%3E%3Ccircle cx='1' cy='1' r='.8'/%3E%3Ccircle cx='3' cy='1' r='.8'/%3E%3Ccircle cx='1' cy='3' r='.8'/%3E%3Ccircle cx='3' cy='3' r='.8'/%3E%3C/svg%3E">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 4' fill='%23ededed'%3E%3Ccircle cx='1' cy='1' r='.8'/%3E%3Ccircle cx='3' cy='1' r='.8'/%3E%3Ccircle cx='1' cy='3' r='.8'/%3E%3Ccircle cx='3' cy='3' r='.8'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/Dotrix.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/Geist-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/Geist-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.className = 'js';</script>
 <style>
 @font-face { font-family: "Dotrix"; src: url("fonts/Dotrix.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
-:root { color-scheme: light dark; --bg: light-dark(#fff, #0b0b0b); --ink: light-dark(#0b0b0b, #f4f4f4); --dim: light-dark(#666, #9a9a9a); --line: light-dark(#e4e4e4, #282828); --hot: #ee5522; --round: 50%; }
-:root[data-bg=light] { color-scheme: light; } :root[data-bg=dark] { color-scheme: dark; }
-* { box-sizing: border-box; min-width: 0; }
-:root:not(.ready) main { visibility: hidden; } /* the controls are built by the script; show the page once they are in place */
-body { margin: 0; background: var(--bg); color: var(--ink); font: 11px/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif; -webkit-text-size-adjust: 100%; }
-h1, h2, p, pre { margin: 0; font-size: 11px; font-weight: 400; } h1, h2 { font-weight: 500; }
-a { color: inherit; text-underline-offset: 3px; text-decoration-color: var(--dim); }
-button, input { font: inherit; color: inherit; }
-button { background: none; border: 0; padding: 0; min-height: 32px; cursor: pointer; }
-:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
-.dim { color: var(--dim); }
-.wrap { padding: 0 clamp(16px, 3vw, 40px); }
-.row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; }
-.row > .end { margin-left: auto; display: flex; gap: 18px; align-items: center; }
-header { min-height: 48px; } header p { margin-right: auto; }
+@font-face { font-family: "Geist Sans"; src: url("fonts/Geist-Regular.woff2") format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "Geist Sans"; src: url("fonts/Geist-Medium.woff2") format("woff2"); font-weight: 500; font-display: block; }
 
-/* ---------- the board ---------- */
-#stage { position: relative; min-height: max(240px, 100svh - 330px); padding: 24px clamp(16px, 3vw, 40px); display: grid; align-items: center; border-block: 1px solid var(--line); overflow: clip; contain: layout paint; touch-action: pan-y; }
-#field { position: relative; }
-#echo, #text { font-family: "Dotrix", monospace; font-size: var(--size, 105.263px); line-height: 1.216; letter-spacing: 0; font-synthesis: none; white-space: pre-wrap; overflow-wrap: break-word; margin: 0; padding: 0; }
-#text { position: absolute; inset: 0; width: 100%; height: calc(100% + .2em); /* room for tails, so it never scrolls */ border: 0; border-radius: 0; outline: 0; resize: none; overflow: hidden; background: none; color: transparent; caret-color: var(--hot); font-feature-settings: "calt" 0; }
-#text::placeholder { color: var(--dim); opacity: .5; }
-#stage:has(#text:focus-visible) { border-color: var(--hot); }
-#text::selection { background: color-mix(in srgb, var(--hot) 30%, transparent); }
-#echo { min-height: 1.216em; pointer-events: none; }
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { min-height: 100vh; min-height: 100svh; display: grid; align-content: center; justify-items: center; background: #111; color: #ededed; font: 400 11px/1.5 "Geist Sans", sans-serif; text-align: center; -webkit-text-size-adjust: 100%; }
+main { width: 100%; max-width: 560px; padding: 48px 24px; }
+:focus-visible { outline: 2px solid #ededed; outline-offset: 2px; }
 
-/* ---------- controls ---------- */
-.modes { padding-top: 6px; }
-.hint { display: flex; align-items: center; gap: 14px; min-height: 44px; padding-bottom: 8px; }
-#play { min-width: 64px; padding: 0 12px; border: 1px solid var(--ink); } #play:hover { background: var(--ink); color: var(--bg); } #play[hidden] { display: none; }
-button[aria-pressed]::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: var(--round); background: var(--line); vertical-align: 1px; }
-button[aria-pressed=true]::before { background: var(--hot); }
-.sliders { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0 28px; border-block: 1px solid var(--line); padding: 10px 0 6px; }
-.sliders label { display: grid; grid-template-columns: 1fr auto; }
-.sliders output { color: var(--dim); font-variant-numeric: tabular-nums; }
-input[type=range] { grid-column: 1 / -1; appearance: none; width: 100%; height: 30px; margin: 0; background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat; cursor: pointer; }
-input[type=range]::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; border-radius: var(--round); background: var(--ink); }
-input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: var(--round); background: var(--ink); }
-.group { display: flex; align-items: center; gap: 12px; min-height: 40px; }
-.dot { width: 14px; height: 14px; min-height: 0; border-radius: var(--round); background: var(--c); position: relative; }
-.dot::after { content: ""; position: absolute; inset: -9px -5px; } /* easier to tap */
-.dot[aria-pressed]::before { content: none; }
-.dot[aria-pressed=true] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--ink); }
-#own { width: 14px; height: 14px; padding: 0; border: 0; background: none; cursor: pointer; }
-#own::-webkit-color-swatch-wrapper { padding: 0; } #own::-webkit-color-swatch { border: 1px dashed var(--dim); border-radius: var(--round); } #own::-moz-color-swatch { border: 1px dashed var(--dim); border-radius: var(--round); }
-.alt { font: 26.316px/32px "Dotrix", monospace; color: var(--dim); min-width: 24px; } .alt[aria-pressed]::before { content: none; } .alt[aria-pressed=true] { color: var(--hot); }
+/* font-optical-sizing would close the dots up below 48px. ss20 lets any letter fold. */
+h1, #msg { font-family: "Dotrix", monospace; font-weight: 400; font-optical-sizing: none; font-feature-settings: "ss20" 1; font-synthesis: none; letter-spacing: 0; }
+h1 { font-size: 56px; line-height: 1.2; font-variation-settings: "LINE" 0, "DOTS" 100, "SQRE" 0; }
+.js h1:not(.open) { visibility: hidden; }
+.sub { margin-top: 16px; font-size: 13px; color: #a1a1a1; }
+section { margin-top: 96px; }
+.note { color: #8a8a8a; }
+#msg { margin-top: 16px; font-size: 32px; line-height: 1.4; }
 
-/* ---------- below the board ---------- */
-section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px 40px; padding-top: 40px; margin-top: 32px; border-top: 1px solid var(--line); }
-section p { max-width: 40ch; color: var(--dim); margin-top: 4px; }
-pre { font: 11px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-x: auto; tab-size: 2; }
-#lines { columns: 170px; column-gap: 24px; min-height: 0; margin-top: 8px; contain: layout paint; }
-#lines div { font: 13.158px/20px "Dotrix", monospace; white-space: nowrap; overflow: clip; }
-#lines.go div { animation: lag 1.6s steps(11) infinite; }
-@keyframes lag { 0%, 24% { font-variation-settings: "LINE" 0; } 44%, 52% { font-variation-settings: "LINE" 100; } 72%, 100% { font-variation-settings: "LINE" 0; } }
-#chat { max-width: 620px; font-size: 14px; line-height: 1.5; --at: 14px; }
-#chat p { max-width: none; margin: 0; font-size: 14px; color: inherit; }
-#ask { width: fit-content; margin-left: auto !important; padding: 7px 12px; background: color-mix(in srgb, var(--ink) 7%, transparent); }
-#toggle { display: flex; align-items: center; gap: 8px; min-height: 44px; font: var(--at)/1.5 "Dotrix", monospace; text-align: left; font-palette: --calm; }
-#toggle svg { flex: none; transition: rotate .2s; } #toggle[aria-expanded=true] svg { rotate: 180deg; } #toggle[disabled] { cursor: default; } #toggle[disabled] svg { visibility: hidden; }
-@font-palette-values --calm { font-family: "Dotrix"; override-colors: 0 #c2410c; } /* orange that passes 4.5:1 on white at small sizes */
-@font-palette-values --calm-dark { font-family: "Dotrix"; override-colors: 0 #ff7a45; }
-#thoughts { list-style: none; margin: 0 0 14px; padding: 0; cursor: pointer; }
-#thoughts li, #state { font-synthesis: none; }
-#thoughts li { font: var(--at)/1.7 "Dotrix", monospace; font-feature-settings: "ss20" 1; font-variation-settings: "LINE" 0; color: var(--dim); }
-#thoughts li.now { color: var(--ink); }
-#thoughts li.folded { font-variation-settings: "LINE" 100; line-height: .5; }
-#answer { transition: opacity .3s; } #answer.wait { opacity: 0; visibility: hidden; }
-@media (prefers-reduced-motion: no-preference) {
-  #thoughts li { transition: font-variation-settings .5s steps(11), line-height .5s steps(11); transition-delay: calc(var(--i, 0) * 45ms); }
-  #state.busy { animation: lag 2.2s steps(11) infinite; }
-}
+/* A word is guessed (round dots), folded (a line) or sure (solid). All three axes, every time. */
+.w { font-variation-settings: "LINE" 0, "DOTS" 85, "SQRE" 0; }
+.w.folded { font-variation-settings: "LINE" 100, "DOTS" 85, "SQRE" 0; }
+.w.solid { font-variation-settings: "LINE" 0, "DOTS" 110, "SQRE" 100; }
+.w.waiting { visibility: hidden; }
+
+/* Every possible name sits in one grid cell, so the slot is always as wide as the widest. */
+#name { display: inline-grid; white-space: nowrap; }
+#name > span { grid-area: 1 / 1; visibility: hidden; justify-self: center; }
+#name:not(.waiting) > span.on { visibility: visible; }
+#name.doubt > span.on { text-decoration: underline 1px #ededed; text-underline-offset: 7px; text-decoration-skip-ink: none; }
+#name[role=button] { cursor: pointer; }
+
+button { background: none; border: 0; color: inherit; font: 500 13px/1.5 "Geist Sans", sans-serif; min-width: 44px; min-height: 44px; cursor: pointer; }
+.row { display: flex; justify-content: center; gap: 24px; min-height: 44px; }
+#choices { margin-top: 8px; visibility: hidden; }
+#choices.show { visibility: visible; }
+.actions { margin-top: 16px; }
+#replay { color: #a1a1a1; }
+#status { min-height: 1.5em; margin-top: 4px; }
+#status.ask { color: #ededed; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-#ladder div { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: baseline; padding: 5px 0; }
-#ladder span { font-family: "Dotrix", monospace; line-height: 1.35; overflow-wrap: anywhere; }
-#ladder.apart span { font-optical-sizing: none; }
-footer { margin-top: 40px; padding: 14px 0 40px; border-top: 1px solid var(--line); color: var(--dim); }
-@media (max-width: 700px) { header { padding-block: 12px !important; } header p { order: 3; flex-basis: 100%; } }
-@media (max-width: 760px) {
-  #stage { min-height: max(220px, 100svh - 470px); }
-  .sliders { grid-template-columns: 1fr 1fr; }
-  section { grid-template-columns: minmax(0, 1fr); }
-  button { min-height: 44px; } .dot { min-height: 0; }
-  .modes { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; } .modes button { flex: none; }
-  .hint { min-height: 60px; }
+
+footer { margin-top: 96px; }
+footer nav { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 12px; }
+footer a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; color: #a1a1a1; text-underline-offset: 3px; }
+
+/* Only letters move. With reduced motion, states swap instantly. */
+@media (prefers-reduced-motion: no-preference) {
+  .w { transition: font-variation-settings .5s steps(11); }
+  .instant .w { transition: none; }
+  h1.open { animation: open .5s steps(11) both; }
 }
+@keyframes open { from { font-variation-settings: "LINE" 100, "DOTS" 100, "SQRE" 0; } to { font-variation-settings: "LINE" 0, "DOTS" 100, "SQRE" 0; } }
+@media (max-width: 480px) { h1 { font-size: 44px; } }
 </style>
-<noscript><style>main { visibility: visible !important; } #modes, .hint, #sliders, main .row { display: none; }</style></noscript>
 </head>
 <body>
-<header class="wrap row">
-  <h1>Dotrix</h1><p>A typeface made of dots. Any text can fold into a line and open again. Moving is optional.</p>
-  <span class="end"><a href="demo/">Demo</a><a href="fonts/Dotrix.woff2" download>Web font</a><a href="fonts/Dotrix.ttf" download>Desktop font</a><a href="https://github.com/w-seem/dotrix">GitHub</a></span>
-</header>
-
 <main>
-<div id="stage"><div id="field"><div id="echo" aria-hidden="true">Fold me</div><textarea id="text" aria-label="Your text" maxlength="240" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Type here">Fold me</textarea></div></div>
+  <h1>Dotrix</h1>
+  <p class="sub">dictation that shows you<br>which words to check</p>
 
-<div class="wrap">
-  <div class="row modes" id="modes" role="group" aria-label="How it moves"></div>
-  <div class="hint"><button id="play">Fold</button><p class="dim" id="hint" aria-live="polite"></p></div>
-  <div class="sliders" id="sliders"></div>
-  <div class="row">
-    <div class="group" role="group" aria-label="Colour" id="colours"></div>
-    <div class="group" role="group" aria-label="Alternate letters" id="alts"></div>
-    <div class="group"><button id="panel">Unlit dots</button><button id="night">Dark</button></div>
-    <span class="end"><button id="mix">Surprise me</button><button id="reset">Reset</button><button id="link">Copy link</button></span>
-  </div>
-  <div class="row" id="tries" role="group" aria-label="Examples"><span class="dim">Try</span></div>
-
-  <section id="think">
-    <div><h2>Folded thinking</h2><p>An AI's steps, without the wall of text. Each finished thought folds into a line as long as its sentence, so you can see how much it did and open it if you care. This one is scripted.</p>
-      <div class="row"><button id="again">Replay</button><span class="row" id="sizes" role="group" aria-label="Size of the thinking text"></span></div></div>
-    <div id="chat">
-      <p id="ask">Why is my checkout page slow?</p>
-      <button id="toggle" aria-expanded="false" aria-controls="thoughts"><span id="state">Thinking...</span><svg width="8" height="8" viewBox="0 0 8 8" fill="none" stroke="currentColor" aria-hidden="true"><path d="M1 2.5 4 5.5 7 2.5"/></svg></button>
-      <ol id="thoughts"></ol>
-      <p id="answer">The shipping quote is requested twice, and the page waits for both. Ask for it once, after the cart shows, and checkout should open about a second sooner.</p>
-      <p class="sr" role="status" id="said"></p>
+  <section aria-label="Demo: check before you send">
+    <p class="note">scripted demo, no mic</p>
+    <p id="msg"><span class="w solid">Tell</span> <span class="w solid" id="name"><span class="on">Shiv on</span><span>Siobhan</span><span>Shivon</span></span> <span class="w solid">we</span> <span class="w solid">meet</span> <span class="w solid">at</span> <span class="w solid">two.</span></p>
+    <div class="row" id="choices" role="group" aria-label="What did you say?">
+      <button type="button">Siobhan</button>
+      <button type="button">Shivon</button>
+      <button type="button">Shiv on</button>
     </div>
-    <div></div>
-    <pre tabindex="0" aria-label="Code for folding text">.thought {
-  font: 14px/1.7 "Dotrix";
-  font-feature-settings: "ss20" 1;
-  font-variation-settings: "LINE" 0;
-  transition: font-variation-settings .5s steps(11), line-height .5s steps(11);
-}
-.thought.folded {
-  font-variation-settings: "LINE" 100;
-  line-height: .5;
-}</pre>
+    <div class="row actions">
+      <button type="button" id="send">send</button>
+      <button type="button" id="replay">replay</button>
+    </div>
+    <p class="note" id="status"></p>
+    <div class="sr" id="say" role="log"></div>
   </section>
 
-  <section id="small">
-    <div><h2>Readable small</h2><p>Dots thinner than a pixel only turn text grey. So under 48px they start to close up, and by 14px every stroke is solid. Browsers do this by themselves.</p><button id="apart" aria-pressed="false">Keep the dots apart</button></div>
-    <div id="ladder"></div>
-  </section>
-
-  <section>
-    <div><h2>Use it</h2><p>The code for exactly what you made above. Put the web font file next to it and you're done.</p><button id="copy">Copy code</button></div>
-    <pre id="css" tabindex="0" aria-label="Code for your text"></pre>
-  </section>
-
-  <section>
-    <div><h2>Will it lag?</h2><p>Find out on your own machine. This runs the plain CSS version, all lines at once.</p></div>
-    <div><div class="row" id="load"></div><p id="fps" role="status">Pick a number to start.</p><div id="lines" aria-hidden="true"></div></div>
-  </section>
-
-  <footer>Made by <a href="https://wseem.com">Waseem Thameem</a>. The letters are Geist Pixel Circle by Vercel, Andrés Briganti and Guido Ferreyra. Free under the <a href="OFL.txt">SIL Open Font License</a>. Not affiliated with Vercel. What you type stays in your browser.</footer>
-</div>
+  <footer>
+    <p class="note">Set in Dotrix, built on Geist Pixel Circle. Dots mean: check this.</p>
+    <nav aria-label="Links"><a href="fonts/Dotrix.woff2" download>font</a><span class="note" aria-hidden="true">·</span><a href="https://github.com/w-seem/dotrix">github</a></nav>
+  </footer>
 </main>
-
 <script>
-{
-const $ = id => document.getElementById(id), root = document.documentElement;
-const stage = $('stage'), echo = $('echo'), text = $('text');
-const ROWS = 11, REST = 1350, SHUT = 200;                // a letter is 11 dot rows from the line; how long it stays open and shut
-const WIDTHS = 'a78dhkf4aabe5a5bfdhgifhfhh76eeeemghiigfii6ggfkhigkhhgigogei9b9be7ffefeagfa9eakfeffcdaedkdefb6bf';                             // dots per letter, so text can be fitted before the font arrives
-const calm = matchMedia('(prefers-reduced-motion: reduce)'), dark = matchMedia('(prefers-color-scheme: dark)');
+const $ = id => document.getElementById(id);
+const msg = $('msg'), name = $('name'), choices = $('choices'), status = $('status'), say = $('say');
+const words = [...msg.querySelectorAll('.w')];
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const HEARD = 'Shiv on';
+const timers = new Set();
+let doubt, asked, sent, value;
 
-const MODES = {
-  fold:  ['Fold',    'Two states, open and folded. It only moves when you switch, and rests in between.'],
-  load:  ['Loading', 'Put three dots after a line and only that line moves. The font does this by itself.'],
-  loop:  ['Loop',    'All of the text, over and over.'],
-  wave:  ['Wave',    'The same move, one letter after another.'],
-  point: ['Pointer', 'Move across the text. Letters open near you and close behind you.'],
-  hand:  ['By hand', 'Nothing runs. Drag Line to fold the text yourself.'],
-};
-const SLIDERS = {                                        // name, min, max, step, how to show it
-  line:   ['Line', 0, ROWS, 1, v => Math.round(v*100/ROWS)],
-  dots:   ['Dot size', 30, 140, 1, v => v + '%'],
-  square: ['Square', 0, 100, 1, v => v + '%'],
-  speed:  ['Speed', 10, 130, 1, v => (v*ROWS/1000).toFixed(2) + ' s'],
-  pitch:  ['Size', .5, 14, .5, v => v ? Math.round(v/.038) + ' px' : 'Fits the board'],
-};
-const COLOURS = [['', 'Default'], ['ee5522', 'Orange'], ['1fa34a', 'Green'], ['2f6df6', 'Blue'], ['e0a100', 'Amber']];
-const ALTS = [['ss01', 'a', 'a without a tail'], ['ss02', 'a', 'Round a'], ['ss03', 'l', 'Alternate l'], ['ss04', 'R', 'Alternate R'], ['ss05', 'I', 'Alternate I'], ['ss06', 'G', 'Alternate G'], ['ss09', '0', 'Alternate zero']];
-const TRIES = {
-  'Fold me':    {},
-  'Loading':    {text: 'Thinking...', mode: 'load'},
-  'Terminal':   {text: 'Read 14 files\nFound 3 bugs\nWriting a fix...', mode: 'load', bg: 'dark', colour: '1fa34a'},
-  'Departures': {text: 'JOURNAL SQ  2 MIN\nHOBOKEN  7 MIN', mode: 'loop', bg: 'dark', colour: 'e0a100', panel: 1},
-  'Pixels':     {text: 'Not a dot in sight', square: 100},
-  'Whisper':    {text: 'say it quietly', mode: 'wave', dots: 45, speed: 30},
-  'Peek':       {text: 'Nothing to see here, keep moving', mode: 'point'},
-};
-const BASE = {text: 'Fold me', mode: 'fold', line: 0, dots: 100, square: 0, speed: 45, pitch: 0, colour: '', bg: '', panel: 0, alts: []};
-let s = {...BASE}, playing = !calm.matches, seen = true, timer = 0, idle = 0, frames = [], units = [], shown = [], spots = null, hand = [.3, .5], tick = 0, at = 0, aim = 0, pitch = 4;   // at and aim: how folded it is, and where it is heading
+const later = (ms, fn) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); };
+const stop = () => { timers.forEach(clearTimeout); timers.clear(); };
+const announce = text => { const p = document.createElement('p'); p.textContent = text; say.append(p); };
+const note = (text, ask) => { status.textContent = text; status.className = ask ? 'note ask' : 'note'; };
+const state = (word, to) => { word.classList.remove('waiting', 'folded', 'solid'); if (to) word.classList.add(to); };
+const show = v => { value = v; for (const s of name.querySelectorAll('span')) s.classList.toggle('on', s.textContent === v); };
 
-/* ---------- drawing ---------- */
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const isDark = () => s.bg ? s.bg == 'dark' : dark.matches;
-const extra = () => (s.dots != 100 ? `, "DOTS" ${s.dots}` : '') + (s.square ? `, "SQRE" ${s.square}` : '');
-const set = (i, k) => { if (shown[i] !== k) { shown[i] = k; units[i].style.fontVariationSettings = frames[k]; } };   // touch a letter only when it changes
-const all = k => { for (let i = 0; i < units.length; i++) set(i, k); };
+// The name is only a button while there is something to check.
+function checkable(on) {
+  name.classList.toggle('doubt', doubt);
+  if (on) { for (const [k, v] of [['role', 'button'], ['tabindex', '0'], ['aria-expanded', 'false'], ['aria-controls', 'choices'], ['aria-label', `${value}, check this`]]) name.setAttribute(k, v); }
+  else { for (const k of ['role', 'tabindex', 'aria-expanded', 'aria-controls', 'aria-label']) name.removeAttribute(k); choices.classList.remove('show'); }
+}
+function open(on) {
+  choices.classList.toggle('show', on);
+  name.setAttribute('aria-expanded', on);
+  if (on) choices.querySelector('button').focus({preventScroll: true});
+}
 
-function fit() {                                         // the biggest whole-pixel dot that lets the text fit the board
-  const fine = devicePixelRatio >= 2 ? .5 : 1, w = echo.clientWidth, h = stage.clientHeight - 48;
-  const wide = t => [...t].reduce((n, c) => n + parseInt(WIDTHS[c.charCodeAt() - 32] || 'f', 36), 0);
-  const lines = (s.text || text.placeholder).split('\n').map(l => l.split(/(?<=\s)/).map(wide));
-  const whole = Math.floor(Math.min(w/Math.max(1, ...lines.map(l => l.reduce((a, b) => a + b, 0))), h/32/lines.length, 14)/fine)*fine;
-  if (lines.length > 1 && whole >= 2) return whole;      // several lines were typed on purpose, so don't break them
-  for (let p = 14; p > 1; p -= fine) {
-    let rows = 0, ok = true;
-    for (const words of lines) { let x = 0; rows++; for (const n of words) { if (n*p > w) ok = false; if (x && (x + n)*p > w) { rows++; x = 0; } x += n; } }
-    if (ok && rows*32*p <= h) return p;
+// Sure: fold to a line, then open solid.
+function settle(word, swap, then) {
+  const done = () => { swap?.(); state(word, 'solid'); then(); };
+  if (calm.matches) return done();
+  state(word, 'folded'); later(500, done);
+}
+function heard(word) {
+  word.removeAttribute('aria-hidden');
+  if (word !== name) return settle(word, null, () => announce(word.textContent));
+  later(calm.matches ? 0 : 500, doubtful);   // in step with the sure words, so they are read in order
+}
+function doubtful() { doubt = true; checkable(true); announce(`${HEARD}, check this`); }
+
+function play() {
+  stop(); doubt = asked = sent = false; say.textContent = ''; note('');
+  msg.classList.add('instant');
+  show(HEARD); checkable(false);
+  for (const w of words) { state(w, 'waiting'); w.removeAttribute('aria-hidden'); }
+  msg.offsetWidth;                       // apply the reset before transitions come back
+  msg.classList.remove('instant');
+  words.forEach((w, i) => later(350 * i, () => {
+    state(w); w.setAttribute('aria-hidden', 'true');   // guessing: seen, not yet announced
+    later(450, () => heard(w));
+  }));
+}
+
+// Send can be pressed at any time: whatever is still moving or unheard lands first.
+function finish() {
+  if (!timers.size) return;
+  stop();
+  msg.classList.add('instant');
+  for (const w of words) {
+    w.removeAttribute('aria-hidden');
+    if (w === name) { if (!name.dataset.fix && !doubt) { state(name); doubtful(); } continue; }
+    if (w.classList.contains('solid')) continue;
+    state(w, 'solid'); announce(w.textContent);
   }
-  return 1;
-}
-function board() {                                       // the unlit dots behind the text, on the same grid as the letters
-  if (!s.panel || pitch < 2) return stage.style.background = '';
-  const probe = document.createElement('i'); probe.style.display = 'inline-block'; echo.prepend(probe);
-  const a = stage.getBoundingClientRect(), b = echo.getBoundingClientRect(), y = probe.getBoundingClientRect().bottom - a.top - 1; probe.remove();
-  const size = s.dots/100*38, r = size/2*(1 - s.square/100), at = (38 - size)/2;
-  const tile = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 38 38" width="${pitch}" height="${pitch}"><rect x="${at}" y="${at}" width="${size}" height="${size}" rx="${r}" fill="${isDark() ? '#fff' : '#000'}" fill-opacity=".075"/></svg>`;
-  stage.style.background = `url("data:image/svg+xml,${encodeURIComponent(tile)}") ${(b.left - a.left) % pitch}px ${y % pitch}px / ${pitch}px ${pitch}px`;
-}
-function draw() {                                        // rebuild the text and everything that depends on the settings
-  root.dataset.bg = s.bg; $('toggle').style.fontPalette = isDark() ? '--calm-dark' : '--calm'; root.style.setProperty('--round', 50 - s.square/2 + '%');
-  pitch = s.pitch || fit(); const size = (pitch/.038).toFixed(3) + 'px'; stage.style.setProperty('--size', size);
-  frames = Array.from({length: ROWS + 1}, (_, k) => `"LINE" ${+(k*100/ROWS).toFixed(2)}${extra()}`);
-  const letters = s.mode == 'wave' || s.mode == 'point', on = s.alts.map(a => `, "${a}" 1`).join('');
-  echo.style.fontFeatureSettings = (s.mode == 'load' ? '"calt" 1' : '"ss20" 1') + on + (letters ? ', "kern" 0' : '');
-  text.style.fontFeatureSettings = '"calt" 0' + on + (letters ? ', "kern" 0' : '');
-  echo.style.color = s.mode != 'load' && s.colour ? '#' + s.colour : '';
-  palette.textContent = `@font-palette-values --own { font-family: "Dotrix"; override-colors: 0 #${s.colour || 'ee5522'}; } #echo { font-palette: --own; }`;
-  const bits = s.mode == 'load' ? s.text.split(/(?<=\n)/) : letters ? [...s.text] : [s.text];
-  units = []; shown = []; spots = null; echo.textContent = '';
-  for (const b of bits) {
-    const e = document.createElement('span'); e.textContent = b; echo.append(e);
-    if (s.mode == 'load' ? /\.\.\.|…/.test(b) : b != '\n') units.push(e); else e.style.fontVariationSettings = frames[0];
-  }
-  echo.append('\u200b'); board();
+  const fix = name.dataset.fix;
+  if (fix && !name.classList.contains('solid')) { show(fix); state(name, 'solid'); announce(fix); }
+  msg.offsetWidth; msg.classList.remove('instant');
 }
 
-/* ---------- moving: one timer that only wakes when a dot has to move ---------- */
-const pose = n => {                                      // where every letter is at tick n
-  if (s.mode == 'fold') all(at);
-  else if (s.mode == 'hand') all(s.line);
-  else if (s.mode == 'point') near(...hand);
-  else if (s.mode == 'wave') for (let i = 0; i < units.length; i++) set(i, clamp(ROWS - Math.abs(n - i - ROWS), 0, ROWS));
-  else all(clamp(ROWS - Math.abs(n - ROWS), 0, ROWS));
+function pick(choice) {
+  doubt = false; name.dataset.fix = choice; checkable(false); note('');
+  $('send').focus({preventScroll: true});
+  settle(name, () => show(choice), () => announce(choice));
+}
+
+$('send').onclick = e => {
+  if (sent || e.detail > 1) return;      // a double tap must not answer the question for you
+  finish();
+  if (doubt && !asked) { asked = true; note(`Check '${HEARD}'?`, true); announce(status.textContent); return; }
+  sent = true; checkable(false); note('sent'); announce('sent');
 };
-const runs = () => units.length && (s.mode == 'fold' ? at != aim : playing && s.mode != 'hand' && s.mode != 'point');
-function step() {
-  timer = 0; if (!runs() || !seen || document.hidden) return;
-  if (s.mode == 'fold') { at += Math.sign(aim - at); all(at); timer = setTimeout(step, s.speed); return; }
-  const n = tick++, end = s.mode == 'wave' ? units.length + 2*ROWS : 2*ROWS; let wait = s.speed; pose(n);
-  if (n >= end) { tick = 1; wait = REST; }
-  else if (n == ROWS && s.mode != 'wave') wait = SHUT;
-  timer = setTimeout(step, wait);
-}
-function near(x, y) {                                    // x and y are shares of the board, so they survive a resize
-  hand = [x, y]; const w = stage.clientWidth, h = stage.clientHeight, a = stage.getBoundingClientRect();
-  spots ??= units.map(e => { const r = e.getBoundingClientRect(); return [r.left + r.width/2 - a.left, r.top + r.height/2 - a.top]; });
-  spots.forEach(([p, q], i) => set(i, clamp(Math.floor(Math.hypot(p - x*w, (q - y*h)*1.4)/pitch/5 - 4), 0, ROWS)));
-}
-function start(wait = 500, replay = true) {              // text is readable first, then it moves
-  clearTimeout(timer); timer = 0; $('play').hidden = /hand|point/.test(s.mode);
-  if (s.mode == 'fold') { aim = 0; at = replay && !calm.matches ? ROWS : 0; pose(); timer = setTimeout(step, 250); }
-  else { pose(0); tick = 1; if (runs()) timer = setTimeout(step, wait); }
-  name(); rest();
-}
-const name = () => $('play').textContent = s.mode == 'fold' ? (aim ? 'Open' : 'Fold') : playing ? 'Pause' : 'Play';
-function rest() {                                        // left alone for a minute, it stops by itself
-  clearTimeout(idle); if (playing && s.mode != 'fold') idle = setTimeout(() => { playing = false; start(0, false); }, 60000);
-}
+$('replay').onclick = () => { delete name.dataset.fix; play(); };
+name.onclick = () => { if (name.hasAttribute('role')) open(!choices.classList.contains('show')); };
+name.onkeydown = e => { if (name.hasAttribute('role') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); name.onclick(); } };
+for (const b of choices.children) b.onclick = () => pick(b.textContent);
+msg.parentElement.onkeydown = e => { if (e.key === 'Escape' && choices.classList.contains('show')) { open(false); name.focus(); } };
 
-/* ---------- the CSS to copy ---------- */
-function css() {
-  const v = k => `font-variation-settings: "LINE" ${k}${extra()};`, sec = ms => +(ms/1000).toFixed(2) + 's', go = s.speed*ROWS, m = s.mode;
-  const letters = m == 'wave' || m == 'point', feats = [m == 'load' ? '' : '"ss20" 1', letters ? '"kern" 0' : '', ...s.alts.map(a => `"${a}" 1`)].filter(Boolean).join(', '), full = 2*go + REST + SHUT, pc = t => Math.round(t/full*100) + '%';
-  const motion = {
-    load: `animation: dotrix ${sec(full)} steps(11) infinite;`, loop: `animation: dotrix ${sec(full)} steps(11) infinite;`,
-    fold: `transition: font-variation-settings ${sec(go)} steps(11);`, wave: '', point: '', hand: v(+(s.line*100/ROWS).toFixed(2)),
-  }[m];
-  const there = `  0%, ${pc(REST)} { ${v(0)} }\n  ${pc(REST + go)}, ${pc(REST + go + SHUT)} { ${v(100)} }\n  100% { ${v(0)} }`;
-  const body = [`font: ${+(pitch/.038).toFixed(2)}px/1.216 "Dotrix";`, feats && `font-feature-settings: ${feats};`, m == 'load' ? (s.colour && 'font-palette: --mine;') : s.colour && `color: #${s.colour};`, m != 'hand' && (extra() || m == 'fold') && v(0), motion].filter(Boolean);
-  let out = `@font-face {\n  font-family: "Dotrix";\n  src: url("Dotrix.woff2") format("woff2");\n}\n\n.dotrix {\n  ${body.join('\n  ')}\n}\n`;
-  if (m == 'load' && s.colour) out += `@font-palette-values --mine {\n  font-family: "Dotrix";\n  override-colors: 0 #${s.colour};\n}\n`;
-  if (m == 'wave') out += `\n/* wrap each letter in <span style="--i: 0">, 1, 2... */\n.dotrix span {\n  animation: dotrix ${sec(full)} steps(11) infinite;\n  animation-delay: calc(var(--i) * ${s.speed}ms);\n}\n`;
-  if (m == 'load' || m == 'loop' || m == 'wave') out += `@keyframes dotrix {\n${there}\n}\n`;
-  if (m == 'fold') out += `.dotrix.folded {\n  ${v(100)}\n}\n`;
-  if (m == 'point') out += `\n/* wrap each letter in a <span>, then add this script:\n\nonpointermove = e => {\n  for (const s of document.querySelectorAll('.dotrix span')) {\n    const r = s.getBoundingClientRect();\n    const far = Math.hypot(r.x + r.width/2 - e.clientX, r.y + r.height/2 - e.clientY);\n    const row = Math.min(11, Math.max(0, Math.floor(far/${pitch*5} - 4)));\n    s.style.fontVariationSettings = \`"LINE" \${row*100/11}${extra()}\`;\n  }\n} */\n`;
-  if (m != 'hand' && m != 'point') out += `@media (prefers-reduced-motion: reduce) {\n  .dotrix${m == 'wave' ? ' span' : ''} { ${m == 'fold' ? 'transition' : 'animation'}: none; }\n}\n`;
-  return out;
-}
-
-/* ---------- controls ---------- */
-const palette = document.head.appendChild(document.createElement('style'));
-const button = (label, act) => { const b = document.createElement('button'); b.textContent = label; b.onclick = act; return b; };
-const press = (b, on) => b.setAttribute('aria-pressed', !!on);
-function change(next, replay = true) { Object.assign(s, next); draw(); start(replay ? 500 : 900, replay); sync(); }
-function sync() {
-  for (const b of $('modes').children) press(b, b.dataset.k == s.mode);
-  for (const b of $('colours').children) if (b.dataset.k != null) press(b, b.dataset.k == s.colour);
-  for (const b of $('alts').children) press(b, s.alts.includes(b.dataset.k));
-  for (const k in SLIDERS) { const i = $('r-' + k); i.value = k == 'pitch' ? pitch : s[k]; $('o-' + k).textContent = SLIDERS[k][4](s[k]); i.setAttribute('aria-valuetext', SLIDERS[k][4](s[k])); }
-  press($('panel'), s.panel); press($('night'), isDark()); $('hint').textContent = MODES[s.mode][1]; $('css').textContent = css();
-  if (text.value != s.text) text.value = s.text;
-}
-for (const k in MODES) { const b = button(MODES[k][0], () => { if (k != 'hand' && k != 'point') playing = true; change({mode: k, line: k == 'hand' ? 5 : 0}); }); b.dataset.k = k; $('modes').append(b); }
-for (const k in SLIDERS) {
-  const [name, min, max, by] = SLIDERS[k], l = document.createElement('label'), i = document.createElement('input'), o = document.createElement('output');
-  Object.assign(i, {type: 'range', id: 'r-' + k, min, max, step: by}); o.id = 'o-' + k; l.htmlFor = i.id; l.append(name, o, i); $('sliders').append(l);
-  i.oninput = () => { const v = +(+i.value).toFixed(2); if (k == 'line' && s.mode != 'hand') { s.mode = 'hand'; } if (k == 'speed') { s.speed = v; sync(); rest(); return; } change({[k]: v}, k == 'line'); };
-}
-for (const [c, name] of COLOURS) { const b = button('', () => change({colour: c}, false)); b.className = 'dot'; b.style.setProperty('--c', c ? '#' + c : 'var(--ink)'); b.title = name; b.ariaLabel = name; b.dataset.k = c; $('colours').append(b); }
-{ const i = document.createElement('input'); Object.assign(i, {type: 'color', id: 'own', value: '#ff3d81', title: 'Your own colour', ariaLabel: 'Your own colour'}); i.oninput = () => change({colour: i.value.slice(1)}, false); $('colours').append(i); }
-for (const [k, c, name] of ALTS) { const b = button(c, () => { const on = s.alts.includes(k), pair = {ss01: 'ss02', ss02: 'ss01'}[k]; change({alts: on ? s.alts.filter(a => a != k) : [...s.alts.filter(a => a != pair), k].sort()}, false); }); b.className = 'alt'; b.style.fontFeatureSettings = `"${k}" 1`; b.title = name; b.ariaLabel = name; b.dataset.k = k; $('alts').append(b); }
-for (const k in TRIES) $('tries').append(button(k, () => { playing = true; change({...BASE, alts: [], ...TRIES[k]}); }));
-$('play').onclick = () => {
-  if (s.mode != 'fold') { playing = !playing; return start(); }
-  aim = aim ? 0 : ROWS; if (calm.matches) { at = aim; all(at); } else if (!timer) step(); name();
-};
-$('panel').onclick = () => change({panel: +!s.panel}, false);
-$('night').onclick = () => change({bg: isDark() ? 'light' : 'dark'}, false);
-$('reset').onclick = () => { playing = !calm.matches; change({...BASE, alts: []}); };
-$('mix').onclick = () => { const r = (a, b) => a + Math.random()*(b - a) | 0, one = a => a[r(0, a.length)]; playing = true; change({mode: one(['fold', 'loop', 'wave', 'point']), dots: one([100, 100, r(40, 140)]), square: one([0, 100, r(0, 101)]), speed: r(18, 90), colour: one(COLOURS)[0], bg: one(['light', 'dark']), panel: r(0, 2), pitch: 0, line: 0, alts: ALTS.slice(1).filter(() => Math.random() < .4).map(a => a[0])}); };
-const copied = async (b, value) => { const was = b.textContent; try { await navigator.clipboard.writeText(value); b.textContent = 'Copied'; } catch { b.textContent = 'Couldn\u2019t copy'; } setTimeout(() => b.textContent = was, 1400); };
-$('copy').onclick = e => copied(e.target, css());
-$('link').onclick = e => { const q = new URLSearchParams(); for (const k in BASE) if (String(s[k]) != String(BASE[k])) q.set(k, s[k]); history.replaceState(null, '', q.size ? '#' + q : location.pathname); copied(e.target, location.href); };
-text.oninput = () => change({text: text.value}, false);         // stays open while you type
-let raf = 0; stage.onpointermove = e => { if (s.mode != 'point' || raf) return; raf = requestAnimationFrame(() => { raf = 0; const a = stage.getBoundingClientRect(); near((e.clientX - a.left)/a.width, (e.clientY - a.top)/a.height); }); };
-stage.onclick = e => { if (e.target == stage) text.focus(); };
-
-/* ---------- a link carries the settings, and only sane ones get in ---------- */
-function read() {
-  const q = new URLSearchParams(location.hash.slice(1)), n = {...BASE, alts: []}; if (!q.size) return n;
-  if (q.has('text')) n.text = q.get('text').slice(0, 240); if (q.get('mode') in MODES) n.mode = q.get('mode');
-  for (const k in SLIDERS) if (q.has(k) && !isNaN(+q.get(k))) n[k] = clamp(k == 'pitch' ? +q.get(k) : Math.round(q.get(k)), k == 'pitch' ? 0 : SLIDERS[k][1], SLIDERS[k][2]);
-  if (/^[0-9a-f]{6}$/i.test(q.get('colour'))) n.colour = q.get('colour'); if (/^(light|dark)$/.test(q.get('bg'))) n.bg = q.get('bg'); n.panel = +(q.get('panel') == '1');
-  n.alts = (q.get('alts') || '').split(',').filter(a => ALTS.some(x => x[0] == a)); return n;
-}
-onhashchange = () => change(read());
-
-/* ---------- nothing runs when nobody can see it ---------- */
-const wake = () => { if (runs() && seen && !document.hidden && !timer) step(); };
-new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (!seen) { clearTimeout(timer); timer = 0; } else wake(); }).observe(stage);
-document.onvisibilitychange = () => document.hidden ? (clearTimeout(timer), timer = 0, stopLag()) : wake();
-let wide = innerWidth; onresize = () => { if (innerWidth != wide) { wide = innerWidth; change({}, false); } };
-dark.onchange = () => change({}, false);
-
-/* ---------- thinking: the font does the folding, this only decides when ---------- */
-const THOUGHTS = ['Read the checkout page and its 14 requests', 'The shipping quote blocks everything after it', 'It runs twice because the cart mounts twice', 'Loading it once passes on 3 past orders'];
-let run = 0;
-const open = yes => { $('toggle').ariaExpanded = yes; $('thoughts').ariaHidden = !yes; [...$('thoughts').children].forEach((li, i) => { li.style.setProperty('--i', yes ? i : 0); li.classList.toggle('folded', !yes); }); };
-async function think() {
-  const me = ++run, wait = ms => new Promise((ok, no) => setTimeout(() => me == run ? ok() : no(), ms)), list = $('thoughts'), t0 = performance.now();
-  const lines = THOUGHTS.map(t => { const li = document.createElement('li'); li.textContent = t; return li; });
-  $('chat').style.minHeight = ''; list.replaceChildren(...lines); $('answer').className = ''; $('state').textContent = 'Thought for 7 seconds'; $('chat').style.minHeight = $('chat').offsetHeight + 'px';   // hold the full height, so nothing below jumps
-  const done = secs => { $('state').className = ''; $('state').textContent = `Thought for ${secs} seconds`; $('said').textContent = 'Answer ready.'; $('toggle').disabled = false; $('answer').className = ''; };
-  if (calm.matches) { open(true); return done(7); }
-  list.replaceChildren(); open(false); list.ariaHidden = false; $('toggle').disabled = true; $('answer').className = 'wait'; $('state').className = 'busy'; $('state').textContent = 'Thinking...'; $('said').textContent = 'Thinking.';
-  try {
-    await wait(700);
-    for (const li of lines) { li.className = 'folded now'; list.append(li); await wait(120); li.classList.remove('folded'); await wait(1300); li.className = 'folded'; await wait(180); }
-    await wait(500); list.ariaHidden = true; done(Math.round((performance.now() - t0)/1000));
-  } catch {}
-}
-const flip = () => { if (!$('toggle').disabled && !String(getSelection())) open($('toggle').ariaExpanded != 'true'); };
-$('toggle').onclick = $('thoughts').onclick = flip; $('again').onclick = think;
-for (const n of [14, 20, 28]) $('sizes').append(Object.assign(button(n + ' px', e => { $('chat').style.setProperty('--at', n + 'px'); for (const b of $('sizes').children) press(b, b == e.target); think(); }), {ariaPressed: n == 14}));
-new IntersectionObserver(([e], me) => { if (e.isIntersecting) { me.disconnect(); think(); } }, {threshold: .5}).observe($('chat'));
-
-/* ---------- small sizes ---------- */
-for (const n of [12, 14, 16, 20, 30, 48]) { const d = document.createElement('div'), t = document.createElement('span'); d.className = 'dim'; t.style.cssText = `font-size:${n}px;color:var(--ink)`; t.textContent = 'Checkout waits for a quote it already has.'; d.append(n + ' px', t); $('ladder').append(d); }
-$('apart').onclick = e => press(e.target, $('ladder').classList.toggle('apart'));
-
-/* ---------- the lag test ---------- */
-const SAY = ['Thinking...', 'Reading files...', 'Searching the web...', 'Running tests...', 'Fixing 3 bugs...', 'Almost there...', 'Compiling...', 'Asking around...'];
-let lagging = 0;
-function stopLag(note) { lagging++; $('lines').className = ''; $('lines').textContent = ''; for (const b of $('load').children) press(b, false); if (note) $('fps').textContent = note; }
-function lag(count, b) {
-  stopLag(); const me = lagging; press(b, true); $('fps').textContent = 'Measuring...';
-  $('lines').append(...Array.from({length: count}, (_, i) => { const d = document.createElement('div'); d.textContent = SAY[i % SAY.length]; return d; })); $('lines').className = 'go';
-  let last = 0, t0 = 0, n = 0, worst = 0, warm = 20;
-  const f = t => { if (me != lagging) return; if (warm) { warm--; t0 = t; } else { n++; worst = Math.max(worst, t - last); if (t - t0 > 1000) { $('fps').textContent = `${Math.round(n*1000/(t - t0))} frames a second with ${count} line${count > 1 ? 's' : ''} moving. Slowest frame: ${Math.round(worst)} ms.`; t0 = t; n = worst = 0; } } last = t; requestAnimationFrame(f); };
-  requestAnimationFrame(f); setTimeout(() => { if (me == lagging) { const r = $('fps').textContent; stopLag(r + ' Stopped by itself.'); } }, 15000);
-}
-for (const n of [1, 10, 50, 200]) $('load').append(button(n + (n > 1 ? ' lines' : ' line'), e => lag(n, e.target)));
-{ const b = button('Stop', () => stopLag('Pick a number to start.')); $('load').append(b); }
-
-s = read(); sync(); draw(); start(); sync(); root.classList.add('ready');
-}
+// Start once the letters are here, so nothing swaps fonts mid-motion.
+for (const w of words) state(w, 'waiting');
+document.fonts.load('56px Dotrix').finally(() => {
+  document.querySelector('h1').classList.add('open');
+  later(600, play);
+});
 </script>
 </body>
 </html>
