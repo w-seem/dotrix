@@ -123,11 +123,6 @@ main:not([data-mode=loading]) #name:not(.waiting) > span.on { visibility: visibl
 #fold { min-width: 56px; }
 .controls { flex-direction: column; align-items: center; margin-top: 20px; }
 [aria-pressed=true] { --fill: var(--ink); --label: var(--background); }
-.sliders { display: flex; justify-content: center; gap: 32px; margin-top: 8px; font: 12.8px/16px "Plex Sans", system-ui, sans-serif; color: var(--body); }
-.sliders label { display: flex; align-items: center; gap: 10px; }
-input[type=range] { appearance: none; -webkit-appearance: none; width: 88px; height: 44px; background: linear-gradient(var(--button), var(--button)) center / 100% 2px no-repeat; cursor: pointer; }
-input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 11px; border: 1.5px solid var(--accent); background: #ffffff; }
-input[type=range]::-moz-range-thumb { width: 11px; height: 11px; border: 1.5px solid var(--accent); border-radius: 0; background: #ffffff; }
 footer { margin-top: 32px; text-align: center; font: 12px/20px "Plex Sans", system-ui, sans-serif; color: var(--body); }
 footer nav { display: flex; justify-content: center; gap: 8px; margin-top: 8px; }
 .link { padding: 2px 3px; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--accent); }
@@ -198,10 +193,6 @@ footer nav { display: flex; justify-content: center; gap: 8px; margin-top: 8px; 
             <button type="button" class="btn second" id="replay">replay</button>
             <button type="button" class="btn primary" id="copy"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16a2 2 0 0 1-1-1.7V5a2 2 0 0 1 2-2h9.3A2 2 0 0 1 16 4"/></svg><span>copy css</span></button>
           </div>
-        </div>
-        <div class="sliders">
-          <label>dots <input type="range" id="dots" min="30" max="140" value="110"></label>
-          <label>square <input type="range" id="square" min="0" max="100" value="100"></label>
         </div>
         <footer>
           <p>scripted demo, no mic. built on Geist Pixel Circle by Vercel.</p>
@@ -302,14 +293,9 @@ $('fold').onclick = () => mode(now() === 'fold' ? '' : 'fold');
 for (const id of ['loading', 'loop']) $(id).onclick = () => mode(now() === id ? '' : id);
 $('replay').onclick = () => { mode(''); delete name.dataset.fix; play(); };
 
-for (const id of ['dots', 'square']) {
-  $(id).oninput = e => { finish(); msg.classList.add('instant'); main.style.setProperty('--' + id, e.target.value); };
-  $(id).onchange = () => msg.classList.remove('instant');
-}
-
 // The CSS for what is on screen.
 function code() {
-  const m = now(), loading = m === 'loading', dots = loading ? 100 : $('dots').value, square = loading ? 0 : $('square').value;
+  const m = now(), loading = m === 'loading', dots = loading ? 100 : 110, square = loading ? 0 : 100;
   const at = line => `font-variation-settings: "LINE" ${line}, "DOTS" ${dots}, "SQRE" ${square};`;
   const moving = loading || m === 'loop';
   const rule = ['font-family: "Dotrix";', 'font-optical-sizing: none;', `font-feature-settings: ${loading ? '"calt" 1' : '"ss20" 1'};`, loading && 'font-palette: --accent;', at(0),
