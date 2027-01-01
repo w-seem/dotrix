@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dotrix</title>
-<meta name="description" content="A typeface made of dots. Dots mean: check this.">
+<meta name="description" content="A typeface for speech to text. Watch sound turn into words and check the ones with alternate readings.">
 <meta name="theme-color" content="#111111">
 <meta property="og:title" content="Dotrix">
-<meta property="og:description" content="A typeface made of dots. Dots mean: check this.">
+<meta property="og:description" content="A typeface for speech to text. Watch sound turn into words and check the ones with alternate readings.">
 <meta property="og:image" content="https://dotrix-font.vercel.app/docs/card.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 4' fill='%23ee8800'%3E%3Ccircle cx='1' cy='1' r='.8'/%3E%3Ccircle cx='3' cy='1' r='.8'/%3E%3Ccircle cx='1' cy='3' r='.8'/%3E%3Ccircle cx='3' cy='3' r='.8'/%3E%3C/svg%3E">
@@ -95,7 +95,8 @@ svg { display: block; flex: none; }
 #msg { padding: 12px 0 64px; } /* the sound runs under the words */
 /* A word is unsure (round orange dots), folded (a line) or sure (solid). All three axes, every time. */
 .w { display: inline-block; max-width: 100%; cursor: pointer; font-variation-settings: "LINE" 0, "DOTS" 110, "SQRE" 100; }
-.w.flying { opacity: 0; }
+.w.flying { opacity: 0; transition: none; }
+.w.raw { cursor: default; }
 .w.raw { font-variation-settings: "LINE" 0, "DOTS" 108, "SQRE" 0; }
 .w.folded { font-variation-settings: "LINE" 100, "DOTS" 108, "SQRE" 0; }
 .w.doubt { font-variation-settings: "LINE" 0, "DOTS" 108, "SQRE" 0; color: var(--accent); text-decoration: underline 2px var(--accent); text-underline-offset: 7px; text-decoration-skip-ink: none; }
@@ -128,7 +129,6 @@ footer nav { display: flex; justify-content: center; gap: 8px; margin-top: 8px; 
 }
 @keyframes open { from { font-variation-settings: "LINE" 100, "DOTS" 120, "SQRE" 0; } to { font-variation-settings: "LINE" 0, "DOTS" 120, "SQRE" 0; } }
 @media (prefers-reduced-motion: no-preference) {
-  .w { transition: font-variation-settings .5s steps(11); }
   .w { transition: font-variation-settings .5s steps(11), opacity .2s; }
   .w.raw { transition: opacity .2s; }
 }
@@ -155,13 +155,13 @@ footer nav { display: flex; justify-content: center; gap: 8px; margin-top: 8px; 
         <div class="frame" id="frame" aria-hidden="true"><span data-corner="tl"></span><span data-corner="tr"></span><span data-corner="bl"></span><span data-corner="br"></span></div>
         <h1 class="name">Dotrix</h1>
       </div>
-      <p class="tagline"><span>a typeface made of dots.</span><span>dots mean: check this.</span></p>
+      <p class="tagline"><span>a typeface for speech to text.</span><span>watch a sound wave turn into words.</span></p>
       <div class="after-intro demo">
         <div id="stage"><canvas id="dots" aria-hidden="true"></canvas><p id="msg"></p></div>
-        <p id="note">try the sample without a microphone</p>
+        <p id="note">play the sample or speak into your mic</p>
         <div class="row" id="choices" role="group" aria-label="Fix this word"></div>
         <div class="row controls">
-          <button type="button" class="btn primary" id="sample" aria-label="Play sample without a microphone">sample</button>
+          <button type="button" class="btn primary" id="sample" aria-label="Play sample without a microphone">play sample</button>
           <button type="button" class="btn second" id="speak"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>speak</span></button>
           <button type="button" class="btn second" id="text">copy text</button>
           <button type="button" class="btn second" id="copy">copy css</button>
@@ -190,13 +190,13 @@ const tell = text => { note.textContent = text; announce(text); };
 
 /* ----- dots: one canvas holds the sound, and the dots on their way into words ----- */
 let raf = 0, run = 0, meter = null, loudness = null, history = [], flights = [];
-const FLIGHT = 550;
+const FLIGHT = 620;
 // The sound, as columns of dots along the foot of the stage.
 function wave(w, h) {
-  const gap = 7, n = Math.floor(Math.min(w, 420) / gap), x0 = (w - n * gap) / 2, mid = h - 30, list = [];
+  const gap = 6, n = Math.floor(Math.min(w - 12, 450) / gap), x0 = (w - (n - 1) * gap) / 2, mid = h - 32, list = [];
   for (let i = 0; i < n; i++) {
-    const v = history[history.length - 1 - Math.abs(i - (n >> 1))] || 0, half = Math.round(v * 4);
-    for (let j = -half; j <= half; j++) list.push({ x: x0 + i * gap, y: mid + j * 6 });
+    const v = history[history.length - 1 - Math.abs(i - (n >> 1))] || 0, half = Math.round(v * 5);
+    for (let j = -half; j <= half; j++) list.push({ x: x0 + i * gap, y: mid + j * 5 });
   }
   return list;
 }
@@ -206,14 +206,27 @@ function tick(t) {
   if (canvas.width !== Math.round(r.width * k) || canvas.height !== Math.round(r.height * k)) { canvas.width = Math.round(r.width * k); canvas.height = Math.round(r.height * k); }
   ctx.setTransform(k, 0, 0, k, 0, 0); ctx.clearRect(0, 0, r.width, r.height);
   const dot = (x, y, size, color) => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, size, 0, 7); ctx.fill(); };
-  if (loudness && t - stepped > 45) { stepped = t; history.push(calm.matches ? .15 : loudness(t)); if (history.length > 60) history.shift(); }
+  if (loudness && t - stepped > 32) { stepped = t; history.push(calm.matches ? .15 : loudness(t)); if (history.length > 60) history.shift(); }
   const sound = loudness ? wave(r.width, r.height) : [];
-  for (const d of sound) dot(d.x, d.y, 1.6, ink);
+  // Dots lift from the part of the waveform underneath the incoming word.
+  // Briefly dim that section, then replenish it with the next syllable.
+  for (const d of sound) {
+    const pulling = flights.some(f => d.x >= f.left && d.x <= f.right && t - f.start < FLIGHT * .45);
+    dot(d.x, d.y, pulling ? .85 : 1.6, ink);
+  }
   flights = flights.filter(f => {
     if (!f.el.isConnected) return false;
-    const p = Math.min(1, (t - f.start) / FLIGHT), e = p < .5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2;
-    const box = f.el.getBoundingClientRect(), color = f.el.classList.contains('doubt') ? '#ee8800' : ink;
-    if (p < 1) for (const d of f.dots) dot(d.fx + (box.x - r.x + d.x - d.fx) * e, d.fy + (box.y - r.y + d.y - d.fy) * e, 1.6 - .3 * e, color);
+    const p = Math.min(1, Math.max(0, (t - f.start) / FLIGHT));
+    const box = f.el.getBoundingClientRect(), color = getComputedStyle(f.el).color;
+    if (p < 1) for (const d of f.dots) {
+      // Left-to-right ripple. Track each word as new recognition results reflow the line.
+      const phase = Math.min(1, Math.max(0, (p - .20 * d.u) / .8));
+      const e = phase * phase * (3 - 2 * phase);
+      const x = box.x - r.x + d.x * box.width;
+      const y = box.y - r.y + d.y * box.height;
+      const lift = 4 * e * (1 - e);
+      dot(d.fx + (x - d.fx) * e, d.fy + (y - d.fy) * e - 10 * lift, 1.55 - .45 * e, color);
+    }
     if (p < 1) return true;
     f.el.classList.remove('flying'); return false;
   });
@@ -229,14 +242,28 @@ function fly(el) {
   off.width = Math.max(1, Math.ceil(box.width)); off.height = Math.max(1, Math.ceil(box.height));
   o.font = `${parseFloat(getComputedStyle(stage).fontSize)}px Dotrix`; o.textBaseline = 'middle'; o.textAlign = 'center';
   o.fillText(el.textContent, off.width / 2, off.height / 2);
-  const data = o.getImageData(0, 0, off.width, off.height).data, sound = wave(r.width, r.height), dots = [];
-  for (let y = 1; y < off.height; y += 3) for (let x = 1; x < off.width; x += 3) if (data[(y * off.width + x) * 4 + 3] > 110) {
-    const f = sound[Math.floor(Math.random() * sound.length)] || { x: r.width / 2, y: r.height - 30 };
-    dots.push({ x, y, fx: f.x, fy: f.y });
+  const data = o.getImageData(0, 0, off.width, off.height).data;
+  const center = box.x - r.x + box.width / 2;
+  const half = Math.max(34, box.width * .62);
+  const left = center - half, right = center + half;
+  const sound = wave(r.width, r.height);
+  const nearby = sound.filter(d => d.x >= left && d.x <= right);
+  const from = nearby.length ? nearby : sound;
+  if (!from.length) return;
+  const dots = [];
+  // Both lists are ordered by column, so the wave opens into a word without a random spray.
+  for (let x = 1; x < off.width; x += 2) for (let y = 1; y < off.height; y += 2) {
+    if (data[(y * off.width + x) * 4 + 3] > 95) dots.push({ x: x / off.width, y: y / off.height });
   }
   flights = flights.filter(f => f.el !== el);
+  if (!dots.length) { el.classList.remove('flying'); return; }
+  dots.forEach((d, i) => {
+    const u = i / dots.length;
+    const source = from[Math.floor(u * from.length)];
+    Object.assign(d, { fx: source.x, fy: source.y, u });
+  });
   el.classList.add('flying');
-  flights.push({ el, dots, start: performance.now() });
+  flights.push({ el, dots, left, right, start: performance.now() });
   animate();
 }
 
@@ -256,31 +283,42 @@ function show(entries) {
       msg.append(i ? ' ' : '', w); fresh.push(w);
     } else if (bare(w.textContent) !== bare(text)) fresh.push(w);
     w.textContent = text; w.others = others; label(w);
+    w.setAttribute('aria-disabled', 'true'); w.tabIndex = -1;
     w.classList.toggle('doubt', others.length > 0);
   });
   for (let i = entries.length; i < words.length; i++) { words[i].previousSibling?.remove(); words[i].remove(); }
   fresh.forEach(fly);
 }
-// Recording is over: sure words fold to a line and open solid.
+// Keep the transcript readable as it settles. Only alternatives retain round dots.
+function reviewHint() {
+  const pending = msg.querySelectorAll('.doubt');
+  if (pending.length === 1) return 'tap “' + pending[0].textContent + '” to check another reading';
+  if (pending.length) return 'tap an underlined word to check another reading';
+  return msg.children.length ? 'tap any word to edit it' : 'play the sample or speak into your mic';
+}
 function settle(id) {
   live = false; loudness = null; history = [];
   animate();
   setTimeout(() => {
     if (id !== run) return;
     const words = [...msg.children];
-    words.forEach(w => { w.classList.remove('raw', 'flying'); if (!w.classList.contains('doubt') && !calm.matches) w.classList.add('folded'); });
-    setTimeout(() => { if (id === run) words.forEach(w => w.classList.remove('folded')); }, 500);
-    note.textContent = 'tap a wrong word to retype it';
-    announce(words.map(w => w.getAttribute('aria-label')).join(' '));
-  }, calm.matches ? 0 : FLIGHT + 100);
+    words.forEach(w => {
+      w.classList.remove('raw', 'flying');
+      w.removeAttribute('aria-disabled'); w.tabIndex = 0;
+    });
+    note.textContent = reviewHint();
+    announce(words.map(w => w.getAttribute('aria-label')).join(' ') + '. ' + note.textContent);
+  }, calm.matches ? 0 : FLIGHT + 60);
 }
 function edit(w) {
   if (live || w.classList.contains('raw')) return;
-  if (editing === w) return close();
+  if (editing === w) { close(); note.textContent = reviewHint(); return; }
   close(); editing = w; w.setAttribute('aria-expanded', 'true');
   choices.replaceChildren();
   const add = (text, onclick) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = text; b.onclick = onclick; choices.append(b); };
+  note.textContent = w.others.length ? 'choose a spelling or type your own' : 'edit this word';
   for (const option of w.others) add(option, () => fix(option));
+  if (w.others.length) add('keep', () => fix(w.textContent));
   const input = document.createElement('input');
   input.value = w.textContent; input.maxLength = 40; input.setAttribute('aria-label', 'Retype the word'); input.autocapitalize = 'off'; input.enterKeyHint = 'done';
   input.onkeydown = e => { if (e.key === 'Enter') fix(input.value.trim()); };
@@ -292,16 +330,16 @@ function edit(w) {
 function fix(text) {
   const w = editing; close();
   text = text.replace(/\p{Cf}/gu, '').trim();
-  if (!text) { (w.previousSibling || w.nextSibling)?.nodeType === 3 && (w.previousSibling || w.nextSibling).remove(); w.remove(); if (!msg.children.length) note.textContent = 'try the sample without a microphone'; return announce('word removed'); }
+  if (!text) { (w.previousSibling || w.nextSibling)?.nodeType === 3 && (w.previousSibling || w.nextSibling).remove(); w.remove(); note.textContent = reviewHint(); return announce('word removed'); }
   w.focus({ preventScroll: true });
   w.classList.remove('doubt'); w.others = [];
-  w.textContent = text; label(w); announce(text);
+  w.textContent = text; label(w); note.textContent = reviewHint(); announce(text);
   if (calm.matches) return;
   w.classList.add('folded'); setTimeout(() => w.classList.remove('folded'), 500);
 }
 msg.onclick = e => { const w = e.target.closest('.w'); if (w) edit(w); };
 msg.onkeydown = e => { if (e.target.matches('.w') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); edit(e.target); } };
-main.onkeydown = e => { if (e.key === 'Escape' && editing) { const w = editing; close(); w.focus(); } };
+main.onkeydown = e => { if (e.key === 'Escape' && editing) { const w = editing; close(); note.textContent = reviewHint(); w.focus(); } };
 
 /* ----- listening ----- */
 let rec = null, recorded = false;
@@ -399,15 +437,26 @@ function sample() {
   const entries = [['Tell'], ['Shiv on', 'Siobhan', 'Shivon'], ['we'], ['meet'], ['at'], ['two.']].map(([text, ...others]) => ({ text, others }));
   if (calm.matches) { show(entries); return settle(id); }
   live = true;
-  loudness = t => Math.max(.05, Math.abs(Math.sin(t / 140) * Math.sin(t / 370)) * .9);
+  const start = performance.now();
+  // A scripted pulse for each sample syllable. Live speech uses the microphone meter above.
+  const syllables = [200, 590, 860, 1120, 1450, 1860, 2300, 2760];
+  loudness = t => {
+    const time = t - start;
+    const envelope = Math.max(...syllables.map(beat => Math.exp(-(((time - beat) / 102) ** 2))));
+    return .05 + envelope * (.65 + .3 * Math.abs(Math.sin(time / 33)));
+  };
   animate();
-  entries.forEach((_, i) => setTimeout(() => { if (id === run) show(entries.slice(0, i + 1)); }, 500 + 380 * i));
-  setTimeout(() => { if (id === run) settle(id); }, 500 + 380 * entries.length);
+  entries.forEach((_, i) => setTimeout(() => { if (id === run) show(entries.slice(0, i + 1)); }, 740 + 470 * i));
+  setTimeout(() => { if (id === run) settle(id); }, 740 + 470 * entries.length);
 }
 $('speak').onclick = () => { if (rec && live) rec.finish(); else listen(); };
 $('sample').onclick = sample;
 document.addEventListener('visibilitychange', () => { if (document.hidden && rec && live) rec.finish(); });
-if (!Recognition) { $('speak').disabled = true; }
+if (!Recognition) {
+  $('speak').disabled = true;
+  $('speak').title = 'Speech recognition is unavailable in this browser';
+  document.querySelector('footer p').textContent = 'this browser only supports the sample. try Chrome, Edge or Safari to speak.';
+}
 
 /* ----- copying ----- */
 async function copy(button, text) {
@@ -487,7 +536,6 @@ $('theme').onclick = () => {
 setTimeout(() => document.fonts.load('32px Dotrix').finally(() => {
   if (run) return;
   sample();
-  if (!Recognition) setTimeout(() => { note.textContent = 'this browser has no speech recognition. try Chrome, Edge or Safari'; }, 3400);
 }), calm.matches ? 0 : 2600);
 </script>
 </body>

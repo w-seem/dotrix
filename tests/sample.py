@@ -23,6 +23,13 @@ with ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler) as server, 
         assert "Shiv on" in page.locator("#msg").inner_text()
         if motion == "reduce":
             assert page.locator("#msg > *").first.evaluate("el => getComputedStyle(el).transitionDuration") == "0s"
+        page.wait_for_selector("#msg .doubt:not(.raw)")
+        assert "another reading" in page.locator("#note").inner_text()
+        page.locator("#msg .doubt").press("Enter")
+        page.get_by_role("button", name="Siobhan", exact=True).press("Enter")
+        assert page.locator("#msg").text_content() == "Tell Siobhan we meet at two."
+        assert page.locator("#msg .doubt").count() == 0
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         widths = page.evaluate("""async () => {
           const faces = await document.fonts.load('32px Dotrix');
           if (!faces.length) throw Error('Missing Dotrix');

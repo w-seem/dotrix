@@ -5,18 +5,17 @@
 
 # Dotrix
 
-A typeface made of dots. Any text can fold into a line and open again.
+A variable font for speech to text, built on Geist Pixel Circle.
 
-It is a normal font first: install it, type with it, and it stays still. The fold is built into the font file, so when you want it, it takes a few lines of CSS and no JavaScript. It is built on [Geist Pixel](https://github.com/vercel/geist-font) Circle and weighs 64 KB.
+[Play the sample or speak](https://dotrix-font.vercel.app). A dotted wave turns into a transcript. Try correcting “Shiv on” to “Siobhan” and copy the result. The sample uses a scripted waveform and needs no microphone.
 
-**[See it](https://dotrix-font.vercel.app)**: speak and watch the dots turn into your words.
+## Why the words change shape
 
-## Speak into it
+Dictation can get a name wrong even when each word looks right. Dotrix uses round dots while speech is coming in. When you stop, the letters settle into solid shapes. A phrase with an alternative reading stays dotted and underlined. Choose a suggestion, keep the original or type a correction. Alternatives are hints, not a measure of transcription accuracy.
 
-The front page records you, shows the sound as dots and forms your words in Dotrix as you speak.
-After you stop, tap a wrong word to retype it, or record again.
-It uses the browser's own speech recognition (Chrome, Edge, Safari), so there is no server and no model.
-The browser may send the audio to its maker. A word is marked to check when the recogniser offers another reading of it, which is only a hint.
+The browser handles speech recognition and may send audio to its provider. Canvas moves dots from the waveform into the letters. The transcript is ordinary selectable text in Dotrix. The font controls the dot shape and fold. The demo uses microphone levels where available and a listening indicator otherwise.
+
+The 64 KB font is built on [Geist Pixel](https://github.com/vercel/geist-font) Circle. The fold also works independently with CSS.
 
 ## Use it
 
