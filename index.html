@@ -231,7 +231,7 @@ $('copy').onclick = async () => {
 name.onclick = () => { if (name.hasAttribute('role')) open(!choices.classList.contains('show')); };
 name.onkeydown = e => { if (name.hasAttribute('role') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); name.onclick(); } };
 for (const b of choices.children) b.onclick = () => pick(b.textContent);
-msg.parentElement.onkeydown = e => { if (e.key === 'Escape' && choices.classList.contains('show')) { open(false); name.focus(); } };
+main.onkeydown = e => { if (e.key === 'Escape' && choices.classList.contains('show')) { open(false); name.focus(); } };
 
 // Start once the letters are here, so nothing swaps fonts mid-motion.
 for (const w of words) state(w, 'waiting');
