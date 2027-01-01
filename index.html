@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dotrix</title>
-<meta name="description" content="A typeface made of dots that folds into a line.">
+<meta name="description" content="A typeface made of dots. Dots mean: check this.">
 <meta name="theme-color" content="#111111">
 <meta property="og:title" content="Dotrix">
-<meta property="og:description" content="A typeface made of dots that folds into a line.">
+<meta property="og:description" content="A typeface made of dots. Dots mean: check this.">
 <meta property="og:image" content="https://dotrix-font.vercel.app/docs/card.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 4' fill='%23ee8800'%3E%3Ccircle cx='1' cy='1' r='.8'/%3E%3Ccircle cx='3' cy='1' r='.8'/%3E%3Ccircle cx='1' cy='3' r='.8'/%3E%3Ccircle cx='3' cy='3' r='.8'/%3E%3C/svg%3E">
@@ -16,6 +16,7 @@
 <script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') ?? 'dark'; } catch {}</script>
 <style>
 @font-face { font-family: "Dotrix"; src: url("fonts/Dotrix.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+@font-palette-values --accent { font-family: "Dotrix"; override-colors: 0 #ee8800; }
 @font-face { font-family: "Plex Sans"; src: url("fonts/PlexSans.woff2") format("woff2"); font-weight: 400; font-display: block; }
 @font-face { font-family: "Plex Mono"; src: url("fonts/PlexMono.woff2") format("woff2"); font-weight: 500; font-display: block; }
 
@@ -45,9 +46,9 @@ body { background: var(--background); color: var(--ink); font: 16px/1.5 "Plex Sa
 a { color: inherit; text-decoration: none; }
 button { font: inherit; color: inherit; background: none; border: 0; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.page { width: var(--page); max-width: calc(100% - 20px); margin-inline: auto; padding: 32px 0 64px; display: flex; flex-direction: column; gap: 64px; }
+.page { width: var(--page); max-width: calc(100% - 20px); min-height: 100vh; min-height: 100svh; margin-inline: auto; padding: 32px 0; display: flex; flex-direction: column; }
 header { display: flex; justify-content: space-between; }
-main { display: flex; flex-direction: column; gap: 64px; }
+main { flex: 1; display: flex; flex-direction: column; justify-content: center; padding-top: 24px; }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; position: relative; padding: 6px 12px; border-radius: 4px; font: 12.8px/16px "Plex Sans", system-ui, sans-serif; white-space: nowrap; cursor: pointer;
   --fill: var(--button); --label: var(--ink); background: color-mix(in srgb, var(--hover-fill, var(--ink)) var(--hover), var(--fill)); color: color-mix(in srgb, var(--hover-label, var(--background)) var(--hover), var(--label)); transition: --hover .2s; }
@@ -61,7 +62,7 @@ svg { display: block; flex: none; }
 .moon, [data-theme=light] .sun { opacity: 0; } [data-theme=light] .moon { opacity: 1; }
 
 /* ---------- the title: a selection box around the name ---------- */
-.hero { margin-top: max(0px, 50svh - var(--drop) - var(--name-height) / 2 - 124px); display: flex; flex-direction: column; align-items: center; gap: 24px; animation: intro var(--landed-at) linear; }
+.hero { display: flex; flex-direction: column; align-items: center; gap: 24px; animation: intro var(--landed-at) linear; }
 .title, .frame, .name, .tagline { --left: inherit; --top: inherit; --right: inherit; --bottom: inherit; --grown: inherit; --clear: inherit; --arrived: inherit; --lean: inherit; }
 .frame, .name, .tagline { --to-go: calc(1 - var(--arrived)); --frame-width: calc(var(--square) + (var(--width) - var(--square)) * var(--grown)); --frame-height: calc(var(--square) + (var(--height) - var(--square)) * var(--grown)); }
 .title { position: relative; z-index: 1; width: var(--name-width); height: var(--name-height); }
@@ -95,29 +96,42 @@ svg { display: block; flex: none; }
 [data-playable] .frame:active { cursor: grabbing; }
 [data-playable].hero.returning { --glide: .6s cubic-bezier(.22, 1, .36, 1); transition: --left var(--glide), --top var(--glide), --right var(--glide), --bottom var(--glide), --lean var(--bend); }
 
-/* ---------- how it works ---------- */
-.about { display: none; flex-direction: column; gap: 64px; opacity: 0; transition: opacity .2s ease-out, display .2s ease-out allow-discrete; }
-.release { opacity: 0; transition: opacity .2s ease-out; }
-[data-about] .about { display: flex; opacity: 1; transition: opacity .4s ease-out, filter .4s ease-out, display .4s allow-discrete; }
-[data-about] .release { opacity: 1; }
-@starting-style { [data-about] .about { opacity: 0; filter: blur(12px); } }
-.about section { display: flex; flex-direction: column; gap: 16px; }
-h2 { font: 500 16px/24px "Plex Mono", monospace; }
-.about p, .about ol { color: var(--body); font-size: 16px; line-height: 26px; }
-@media (max-width: 480px) { .about p, .about ol { font-size: 14px; line-height: 22px; } }
-ol { padding-left: 24px; display: flex; flex-direction: column; gap: 16px; }
-.board { position: relative; aspect-ratio: 16 / 9; display: grid; place-items: center; padding: 16px; border-radius: 4px; background: var(--button); }
-#text { width: 100%; text-align: center; overflow-wrap: anywhere; outline: 0; caret-color: var(--accent); font: 52.632px/1.3 "Dotrix", monospace; font-optical-sizing: none; font-synthesis: none; font-feature-settings: "ss20" 1; font-variation-settings: "LINE" 0, "DOTS" 100, "SQRE" 0; }
-#text.folded { font-variation-settings: "LINE" 100, "DOTS" 100, "SQRE" 0; }
-.board:focus-within { outline: 1.5px solid var(--accent); }
-#fold { position: absolute; right: 8px; bottom: 8px; --fill: var(--background); }
-pre { margin-top: 8px; padding: 12px; border-radius: 4px; background: var(--button); overflow-x: auto; font: 500 12px/18px "Plex Mono", monospace; color: var(--body); }
-kbd { padding: 0 6px; border-radius: 4px; background: var(--button); font: 12px/20px "Plex Sans", system-ui, sans-serif; color: var(--ink); }
-.link { padding-inline: 3px; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--accent); }
+/* ---------- the sentence and its controls ---------- */
+.after-intro.demo { width: 100%; display: flex; flex-direction: column; align-items: center; }
+#stage { display: grid; align-items: center; width: 100%; max-width: 560px; margin-top: 8px; text-align: center; font: 32px/1.4 "Dotrix", monospace; font-optical-sizing: none; font-feature-settings: "ss20" 1; font-synthesis: none; }
+#stage > p { grid-area: 1 / 1; }
+@media (max-width: 480px) { #stage { font-size: 28px; } }
+#wait { visibility: hidden; font-palette: --accent; font-feature-settings: "calt" 1; font-variation-settings: "LINE" 0, "DOTS" 100, "SQRE" 0; }
+[data-mode=loading] #wait { visibility: visible; }
+[data-mode=loading] #msg { visibility: hidden; }
+/* A word is guessed (round dots), folded (a line) or sure (solid). All three axes, every time. */
+main { --dots: 110; --square: 100; }
+.w { font-variation-settings: "LINE" 0, "DOTS" 108, "SQRE" 0; }
+.w.folded, .shut .w { font-variation-settings: "LINE" 100, "DOTS" 108, "SQRE" 0; }
+.w.solid { font-variation-settings: "LINE" 0, "DOTS" var(--dots), "SQRE" var(--square); }
+.shut .w.solid { font-variation-settings: "LINE" 100, "DOTS" var(--dots), "SQRE" var(--square); }
+.w.waiting { visibility: hidden; }
+/* Every possible name sits in one grid cell, so the slot is always as wide as the widest. */
+#name { display: inline-grid; white-space: nowrap; }
+#name > span { grid-area: 1 / 1; visibility: hidden; justify-self: center; }
+main:not([data-mode=loading]) #name:not(.waiting) > span.on { visibility: visible; }
+#name.doubt > span.on { color: var(--accent); text-decoration: underline 1px var(--accent); text-underline-offset: 7px; text-decoration-skip-ink: none; }
+#name[role=button] { cursor: pointer; }
+.row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+#choices { min-height: 28px; margin-top: 12px; visibility: hidden; }
+#choices.show { visibility: visible; }
+#fold { min-width: 56px; }
+.controls { flex-direction: column; align-items: center; margin-top: 20px; }
+[aria-pressed=true] { --fill: var(--ink); --label: var(--background); }
+.sliders { display: flex; justify-content: center; gap: 32px; margin-top: 8px; font: 12.8px/16px "Plex Sans", system-ui, sans-serif; color: var(--body); }
+.sliders label { display: flex; align-items: center; gap: 10px; }
+input[type=range] { appearance: none; -webkit-appearance: none; width: 88px; height: 44px; background: linear-gradient(var(--button), var(--button)) center / 100% 2px no-repeat; cursor: pointer; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 11px; border: 1.5px solid var(--accent); background: #ffffff; }
+input[type=range]::-moz-range-thumb { width: 11px; height: 11px; border: 1.5px solid var(--accent); border-radius: 0; background: #ffffff; }
+footer { margin-top: 32px; text-align: center; font: 12px/20px "Plex Sans", system-ui, sans-serif; color: var(--body); }
+footer nav { display: flex; justify-content: center; gap: 8px; margin-top: 8px; }
+.link { padding: 2px 3px; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--accent); }
 @media (hover: hover) { .link:hover { background: var(--ink); color: var(--background); } }
-.top { position: fixed; right: 16px; bottom: 16px; z-index: 10; visibility: hidden; opacity: 0; transition: opacity .2s, visibility .2s; }
-.top.show { visibility: visible; opacity: 1; }
-@media (min-width: 481px) { .top { right: 32px; bottom: 32px; } }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @keyframes unblur { 0% { visibility: hidden; opacity: 0; filter: blur(12px); } }
@@ -133,12 +147,19 @@ kbd { padding: 0 6px; border-radius: 4px; background: var(--button); font: 12px/
   100% { --grown: 1; --clear: 1; --arrived: 1; --lean: 1; }
 }
 @keyframes open { from { font-variation-settings: "LINE" 100, "DOTS" 120, "SQRE" 0; } to { font-variation-settings: "LINE" 0, "DOTS" 120, "SQRE" 0; } }
-@media (prefers-reduced-motion: no-preference) { #text { transition: font-variation-settings .5s steps(11); } }
+@media (prefers-reduced-motion: no-preference) {
+  .w { transition: font-variation-settings .5s steps(11); }
+  .instant .w { transition: none; }
+  [data-mode=loop] .w { animation: loop 2.6s steps(11) infinite; }
+  [data-mode=loading] #wait { animation: wait 2.6s steps(11) infinite; }
+}
+@keyframes loop { 44%, 52% { font-variation-settings: "LINE" 100, "DOTS" var(--dots), "SQRE" var(--square); } }
+@keyframes wait { 44%, 52% { font-variation-settings: "LINE" 100, "DOTS" 100, "SQRE" 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .hero, .frame, .name, .tagline, .after-intro, [data-playable].hero, [data-playable].hero.returning, [data-playable] .name, .labels, .labels > *, .about, [data-about] .about, .release { animation: none !important; transition: none !important; }
+  :root, .btn, .icon svg { transition: none; }
+  .hero, .frame, .name, .tagline, .after-intro, [data-playable].hero, [data-playable].hero.returning, [data-playable] .name { animation: none !important; transition: none !important; }
 }
 </style>
-<noscript><style>.about { display: flex; opacity: 1; } .actions { display: none; }</style></noscript>
 </head>
 <body>
 <div class="page">
@@ -150,69 +171,164 @@ kbd { padding: 0 6px; border-radius: 4px; background: var(--button); font: 12px/
     </button>
   </header>
 
-  <main>
+  <main data-mode="">
     <section class="hero" id="hero">
       <div class="title">
-        <p class="release"><span>Jan 1, 2027</span><span>v0.1</span></p>
         <div class="frame" id="frame" aria-hidden="true"><span data-corner="tl"></span><span data-corner="tr"></span><span data-corner="bl"></span><span data-corner="br"></span></div>
         <h1 class="name">Dotrix</h1>
       </div>
-      <p class="tagline"><span>a typeface made of dots</span><span>that folds into a line</span></p>
-      <div class="after-intro actions">
-        <div>
-          <a class="btn primary" href="fonts/Dotrix.woff2" download><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg>Download font</a>
-          <button type="button" class="btn second" id="copy"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16a2 2 0 0 1-1-1.7V5a2 2 0 0 1 2-2h9.3A2 2 0 0 1 16 4"/></svg><span>Copy CSS</span></button>
+      <p class="tagline"><span>a typeface made of dots.</span><span>dots mean: check this.</span></p>
+      <div class="after-intro demo">
+        <div id="stage">
+          <p id="msg"><span class="w solid">Tell</span> <span class="w solid" id="name"><span class="on">Shiv on</span><span>Siobhan</span><span>Shivon</span></span> <span class="w solid">we</span> <span class="w solid">meet</span> <span class="w solid">at</span> <span class="w solid">two.</span></p>
+          <p id="wait" aria-hidden="true">Listening...</p>
         </div>
-        <button type="button" class="btn" id="how" aria-expanded="false" aria-controls="about"><span class="labels"><span class="how">How it works</span><span class="close" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>Close</span></span></button>
+        <div class="row" id="choices" role="group" aria-label="What did you say?">
+          <button type="button" class="btn">Siobhan</button>
+          <button type="button" class="btn">Shivon</button>
+          <button type="button" class="btn">Shiv on</button>
+        </div>
+        <div class="row controls">
+          <div class="row">
+            <button type="button" class="btn" id="fold">fold</button>
+            <button type="button" class="btn" id="loading" aria-pressed="false">loading</button>
+            <button type="button" class="btn" id="loop" aria-pressed="false">loop</button>
+          </div>
+          <div class="row">
+            <button type="button" class="btn second" id="replay">replay</button>
+            <button type="button" class="btn primary" id="copy"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16a2 2 0 0 1-1-1.7V5a2 2 0 0 1 2-2h9.3A2 2 0 0 1 16 4"/></svg><span>copy css</span></button>
+          </div>
+        </div>
+        <div class="sliders">
+          <label>dots <input type="range" id="dots" min="30" max="140" value="110"></label>
+          <label>square <input type="range" id="square" min="0" max="100" value="100"></label>
+        </div>
+        <footer>
+          <p>scripted demo, no mic. built on Geist Pixel Circle by Vercel.</p>
+          <nav aria-label="Links"><a class="link" href="fonts/Dotrix.woff2" download>font</a><a class="link" href="https://github.com/w-seem/dotrix">github</a><a class="link" href="https://wseem.com">wseem</a></nav>
+        </footer>
+        <div class="sr" id="say" role="log"></div>
       </div>
     </section>
-
-    <div class="about" id="about">
-      <section>
-        <h2>How it works</h2>
-        <p>Every letter is made of dots, and each row of dots can slide into one flat line. That is built into the font file, so folding takes a few lines of CSS and no JavaScript. Type below, then fold it.</p>
-        <div class="board"><div id="text" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="Your text" spellcheck="false" autocapitalize="off">Type here</div><button type="button" class="btn" id="fold">Fold</button></div>
-      </section>
-      <section>
-        <h2>What it is</h2>
-        <p>Dotrix is a free typeface. It is a normal font first: install it, type with it, and it stays still. When you want it to move, it can.</p>
-        <p>It keeps the letters of Geist Pixel Circle by Vercel and adds the fold. Below 48px the dots close up, so small text stays readable.</p>
-      </section>
-      <section>
-        <h2>How to set it up</h2>
-        <ol>
-          <li>Download the font and put <kbd>Dotrix.woff2</kbd> next to your CSS.</li>
-          <li>Press Copy CSS above, or copy this:<pre id="code" tabindex="0"></pre></li>
-          <li>Add the class <kbd>folded</kbd> to close a sentence into a line. Take it away to open it.</li>
-        </ol>
-      </section>
-      <p>Tested in Chrome. With reduced motion on, nothing moves. Free under the <a class="link" href="OFL.txt">SIL Open Font License</a>. Not affiliated with Vercel. Made by <a class="link" href="https://wseem.com">Waseem Thameem</a>.</p>
-    </div>
   </main>
 </div>
-<button type="button" class="btn icon top" id="top" aria-label="Back to top"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7M12 19V5"/></svg></button>
-<p class="sr" role="status" id="said"></p>
 <script>
-const $ = id => document.getElementById(id), root = document.documentElement;
-const hero = $('hero'), frame = $('frame'), text = $('text');
+const $ = id => document.getElementById(id);
+const msg = $('msg'), name = $('name'), choices = $('choices'), main = document.querySelector('main'), say = $('say');
+const root = document.documentElement, hero = $('hero'), frame = $('frame');
+const words = [...msg.querySelectorAll('.w')];
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const CSS_TEXT = `@font-face {
-  font-family: "Dotrix";
-  src: url("Dotrix.woff2") format("woff2");
+const HEARD = 'Shiv on';
+const timers = new Set();
+let doubt, value;
+
+const later = (ms, fn) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); };
+const stop = () => { timers.forEach(clearTimeout); timers.clear(); };
+const announce = text => { const p = document.createElement('p'); p.textContent = text; say.append(p); };
+const state = (word, to) => { word.classList.remove('waiting', 'folded', 'solid'); if (to) word.classList.add(to); };
+const show = v => { value = v; for (const s of name.querySelectorAll('span')) s.classList.toggle('on', s.textContent === v); };
+
+// The name is only a button while there is something to check.
+function checkable(on) {
+  name.classList.toggle('doubt', doubt);
+  if (on) { for (const [k, v] of [['role', 'button'], ['tabindex', '0'], ['aria-expanded', 'false'], ['aria-controls', 'choices'], ['aria-label', `${value}, check this`]]) name.setAttribute(k, v); }
+  else { for (const k of ['role', 'tabindex', 'aria-expanded', 'aria-controls', 'aria-label']) name.removeAttribute(k); choices.classList.remove('show'); }
 }
-.dotrix {
-  font-family: "Dotrix";
-  font-feature-settings: "ss20" 1;
-  font-variation-settings: "LINE" 0;
-  transition: font-variation-settings .5s steps(11);
+function open(on) {
+  choices.classList.toggle('show', on);
+  name.setAttribute('aria-expanded', on);
+  if (on) choices.querySelector('button').focus({preventScroll: true});
 }
-.dotrix.folded {
-  font-variation-settings: "LINE" 100;
+
+// Sure: fold to a line, then open solid.
+function settle(word, swap, then) {
+  const done = () => { swap?.(); state(word, 'solid'); then(); };
+  if (calm.matches) return done();
+  state(word, 'folded'); later(500, done);
 }
-@media (prefers-reduced-motion: reduce) {
-  .dotrix { transition: none; }
-}`;
-$('code').textContent = CSS_TEXT;
+function heard(word) {
+  word.removeAttribute('aria-hidden');
+  if (word !== name) return settle(word, null, () => announce(word.textContent));
+  later(calm.matches ? 0 : 500, doubtful);   // in step with the sure words, so they are read in order
+}
+function doubtful() { doubt = true; checkable(true); announce(`${HEARD}, check this`); }
+
+function play() {
+  stop(); doubt = false; say.textContent = '';
+  msg.classList.add('instant');
+  show(HEARD); checkable(false);
+  for (const w of words) { state(w, 'waiting'); w.removeAttribute('aria-hidden'); }
+  msg.offsetWidth;                       // apply the reset before transitions come back
+  msg.classList.remove('instant');
+  words.forEach((w, i) => later(350 * i, () => {
+    state(w); w.setAttribute('aria-hidden', 'true');   // guessing: seen, not yet announced
+    later(450, () => heard(w));
+  }));
+}
+
+// A control can be pressed at any time: whatever is still moving or unheard lands first.
+function finish() {
+  if (!timers.size) return;
+  stop();
+  msg.classList.add('instant');
+  for (const w of words) {
+    w.removeAttribute('aria-hidden');
+    if (w === name) { if (!name.dataset.fix && !doubt) { state(name); doubtful(); } continue; }
+    if (w.classList.contains('solid')) continue;
+    state(w, 'solid'); announce(w.textContent);
+  }
+  const fix = name.dataset.fix;
+  if (fix && !name.classList.contains('solid')) { show(fix); state(name, 'solid'); announce(fix); }
+  msg.offsetWidth; msg.classList.remove('instant');
+}
+
+function pick(choice) {
+  doubt = false; name.dataset.fix = choice; checkable(false);
+  $('replay').focus({preventScroll: true});
+  settle(name, () => show(choice), () => announce(choice));
+}
+
+// fold, loading and loop are one at a time. '' is the sentence at rest.
+function mode(to) {
+  finish(); choices.classList.remove('show');
+  if (name.hasAttribute('role')) name.setAttribute('aria-expanded', 'false');
+  main.dataset.mode = to === 'fold' ? '' : to;
+  $('stage').classList.toggle('shut', to === 'fold');
+  $('fold').textContent = to === 'fold' ? 'open' : 'fold';
+  for (const id of ['loading', 'loop']) $(id).setAttribute('aria-pressed', to === id);
+}
+const now = () => $('stage').classList.contains('shut') ? 'fold' : main.dataset.mode;
+$('fold').onclick = () => mode(now() === 'fold' ? '' : 'fold');
+for (const id of ['loading', 'loop']) $(id).onclick = () => mode(now() === id ? '' : id);
+$('replay').onclick = () => { mode(''); delete name.dataset.fix; play(); };
+
+for (const id of ['dots', 'square']) {
+  $(id).oninput = e => { finish(); msg.classList.add('instant'); main.style.setProperty('--' + id, e.target.value); };
+  $(id).onchange = () => msg.classList.remove('instant');
+}
+
+// The CSS for what is on screen.
+function code() {
+  const m = now(), loading = m === 'loading', dots = loading ? 100 : $('dots').value, square = loading ? 0 : $('square').value;
+  const at = line => `font-variation-settings: "LINE" ${line}, "DOTS" ${dots}, "SQRE" ${square};`;
+  const moving = loading || m === 'loop';
+  const rule = ['font-family: "Dotrix";', 'font-optical-sizing: none;', `font-feature-settings: ${loading ? '"calt" 1' : '"ss20" 1'};`, loading && 'font-palette: --accent;', at(0),
+    moving ? 'animation: dotrix 2.6s steps(11) infinite;' : 'transition: font-variation-settings .5s steps(11);'].filter(Boolean);
+  const after = moving ? `@keyframes dotrix {\n  44%, 52% { ${at(100)} }\n}\n` : `.dotrix.folded {\n  ${at(100)}\n}\n`;
+  const palette = loading ? '/* only text that ends in ... moves */\n@font-palette-values --accent {\n  font-family: "Dotrix";\n  override-colors: 0 #ee8800;\n}\n' : '';
+  return `@font-face {\n  font-family: "Dotrix";\n  src: url("Dotrix.woff2") format("woff2");\n}\n.dotrix {\n  ${rule.join('\n  ')}\n}\n${after}${palette}@media (prefers-reduced-motion: reduce) {\n  .dotrix { animation: none; transition: none; }\n}\n`;
+}
+$('copy').onclick = async () => {
+  const label = $('copy').querySelector('span');
+  try { await navigator.clipboard.writeText(code()); label.textContent = 'copied'; } catch { label.textContent = 'copy failed'; }
+  announce(label.textContent);
+  setTimeout(() => label.textContent = 'copy css', 1400);
+};
+
+name.onclick = () => { if (name.hasAttribute('role')) open(!choices.classList.contains('show')); };
+name.onkeydown = e => { if (name.hasAttribute('role') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); name.onclick(); } };
+for (const b of choices.children) b.onclick = () => pick(b.textContent);
+main.onkeydown = e => { if (e.key === 'Escape' && choices.classList.contains('show')) { open(false); name.focus(); } };
 
 /* ---------- the box: drag it or pull a corner, and it springs back ---------- */
 const ready = () => hero.setAttribute('data-playable', '');
@@ -245,32 +361,13 @@ frame.onpointerdown = down => {
   }, { once: true });
 };
 
-/* ---------- buttons ---------- */
 $('theme').onclick = () => {
   const theme = root.dataset.theme === 'light' ? 'dark' : 'light';
   root.dataset.theme = theme; try { localStorage.setItem('theme', theme); } catch {}
 };
-function about(open) {
-  document.body.toggleAttribute('data-about', open);
-  $('how').setAttribute('aria-expanded', open);
-  $('how').querySelector('.how').setAttribute('aria-hidden', open);
-  $('how').querySelector('.close').setAttribute('aria-hidden', !open);
-  history.replaceState(null, '', open ? '#about' : location.pathname);
-  if (!open) scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
-}
-$('how').onclick = () => about(!document.body.hasAttribute('data-about'));
-if (location.hash === '#about') about(true);
-$('copy').onclick = async () => {
-  const label = $('copy').querySelector('span');
-  try { await navigator.clipboard.writeText(CSS_TEXT); label.textContent = 'Copied'; } catch { label.textContent = 'Not copied'; }
-  $('said').textContent = label.textContent;
-  setTimeout(() => label.textContent = 'Copy CSS', 1400);
-};
-const folding = on => { text.classList.toggle('folded', on); $('fold').textContent = on ? 'Open' : 'Fold'; };
-$('fold').onclick = () => folding(!text.classList.contains('folded'));
-text.onfocus = () => folding(false);
-$('top').onclick = () => scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
-addEventListener('scroll', () => $('top').classList.toggle('show', scrollY > 300), { passive: true });
+// The dictation starts once the intro has landed.
+for (const w of words) state(w, 'waiting');
+setTimeout(() => document.fonts.load('32px Dotrix').finally(play), calm.matches ? 0 : 2600);
 </script>
 </body>
 </html>
