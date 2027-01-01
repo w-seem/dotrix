@@ -20,9 +20,9 @@
 @font-face { font-family: "Geist Sans"; src: url("fonts/Geist-Regular.woff2") format("woff2"); font-weight: 400; font-display: block; }
 @font-face { font-family: "Geist Sans"; src: url("fonts/Geist-Medium.woff2") format("woff2"); font-weight: 500; font-display: block; }
 
-/* #111 ground, #1f tracks, #f1 text, #fff what matters, #e84 what to look at. */
-:root { color-scheme: dark; --bg: #111111; --track: #1f1f1f; --text: #f1f1f1; --strong: #ffffff; --accent: #ee8844; }
-@font-palette-values --accent { font-family: "Dotrix"; override-colors: 0 #ee8844; }
+/* #111 ground, #1f tracks, #f1 text, #fff what matters, #e80 what to look at. */
+:root { color-scheme: dark; --bg: #111111; --track: #1f1f1f; --text: #f1f1f1; --strong: #ffffff; --accent: #ee8800; }
+@font-palette-values --accent { font-family: "Dotrix"; override-colors: 0 #ee8800; }
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 body { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; align-items: center; padding: 0 24px; background: var(--bg); color: var(--text); font: 400 11px/1.5 "Geist Sans", sans-serif; text-align: center; -webkit-text-size-adjust: 100%; }
 main { flex: 1; width: 100%; max-width: 560px; display: flex; flex-direction: column; justify-content: center; padding: 32px 0; }
@@ -219,7 +219,7 @@ function code() {
   const rule = ['font-family: "Dotrix";', 'font-optical-sizing: none;', `font-feature-settings: ${loading ? '"calt" 1' : '"ss20" 1'};`, loading && 'font-palette: --accent;', at(0),
     moving ? 'animation: dotrix 2.6s steps(11) infinite;' : 'transition: font-variation-settings .5s steps(11);'].filter(Boolean);
   const after = moving ? `@keyframes dotrix {\n  44%, 52% { ${at(100)} }\n}\n` : `.dotrix.folded {\n  ${at(100)}\n}\n`;
-  const palette = loading ? '/* only text that ends in ... moves */\n@font-palette-values --accent {\n  font-family: "Dotrix";\n  override-colors: 0 #ee8844;\n}\n' : '';
+  const palette = loading ? '/* only text that ends in ... moves */\n@font-palette-values --accent {\n  font-family: "Dotrix";\n  override-colors: 0 #ee8800;\n}\n' : '';
   return `@font-face {\n  font-family: "Dotrix";\n  src: url("Dotrix.woff2") format("woff2");\n}\n.dotrix {\n  ${rule.join('\n  ')}\n}\n${after}${palette}@media (prefers-reduced-motion: reduce) {\n  .dotrix { animation: none; transition: none; }\n}\n`;
 }
 $('copy').onclick = async () => {
