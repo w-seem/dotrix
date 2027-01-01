@@ -96,33 +96,25 @@ svg { display: block; flex: none; }
 [data-playable] .frame:active { cursor: grabbing; }
 [data-playable].hero.returning { --glide: .6s cubic-bezier(.22, 1, .36, 1); transition: --left var(--glide), --top var(--glide), --right var(--glide), --bottom var(--glide), --lean var(--bend); }
 
-/* ---------- the sentence and its controls ---------- */
+/* ---------- speak: sound as dots, dots as words ---------- */
 .after-intro.demo { width: 100%; display: flex; flex-direction: column; align-items: center; }
-#stage { display: grid; align-items: center; width: 100%; max-width: 560px; margin-top: 8px; text-align: center; font: 32px/1.4 "Dotrix", monospace; font-optical-sizing: none; font-feature-settings: "ss20" 1; font-synthesis: none; }
-#stage > p { grid-area: 1 / 1; }
+#stage { position: relative; display: grid; align-items: center; width: 100%; max-width: 560px; min-height: 140px; margin-top: 8px; text-align: center; font: 32px/1.5 "Dotrix", monospace; font-optical-sizing: none; font-feature-settings: "ss20" 1; font-synthesis: none; overflow-wrap: anywhere; }
 @media (max-width: 480px) { #stage { font-size: 28px; } }
-#wait { visibility: hidden; font-palette: --accent; font-feature-settings: "calt" 1; font-variation-settings: "LINE" 0, "DOTS" 100, "SQRE" 0; }
-[data-mode=loading] #wait { visibility: visible; }
-[data-mode=loading] #msg { visibility: hidden; }
-/* A word is guessed (round dots), folded (a line) or sure (solid). All three axes, every time. */
-main { --dots: 110; --square: 100; }
-.w { font-variation-settings: "LINE" 0, "DOTS" 108, "SQRE" 0; }
-.w.folded, .shut .w { font-variation-settings: "LINE" 100, "DOTS" 108, "SQRE" 0; }
-.w.solid { font-variation-settings: "LINE" 0, "DOTS" var(--dots), "SQRE" var(--square); }
-.shut .w.solid { font-variation-settings: "LINE" 100, "DOTS" var(--dots), "SQRE" var(--square); }
-.w.waiting { visibility: hidden; }
-/* Every possible name sits in one grid cell, so the slot is always as wide as the widest. */
-#name { display: inline-grid; white-space: nowrap; }
-#name > span { grid-area: 1 / 1; visibility: hidden; justify-self: center; }
-main:not([data-mode=loading]) #name:not(.waiting) > span.on { visibility: visible; }
-#name.doubt > span.on { color: var(--accent); text-decoration: underline 1px var(--accent); text-underline-offset: 7px; text-decoration-skip-ink: none; }
-#name[role=button] { cursor: pointer; }
+#dots { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#msg { padding-block: 12px; }
+#msg.hidden { visibility: hidden; }
+/* A word is unsure (round orange dots), folded (a line) or sure (solid). All three axes, every time. */
+.w { display: inline-block; cursor: pointer; font-variation-settings: "LINE" 0, "DOTS" 110, "SQRE" 100; }
+.w.raw { font-variation-settings: "LINE" 0, "DOTS" 108, "SQRE" 0; }
+.w.folded { font-variation-settings: "LINE" 100, "DOTS" 108, "SQRE" 0; }
+.w.doubt { font-variation-settings: "LINE" 0, "DOTS" 108, "SQRE" 0; color: var(--accent); text-decoration: underline 1px var(--accent); text-underline-offset: 7px; text-decoration-skip-ink: none; }
 .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-#choices { min-height: 28px; margin-top: 12px; visibility: hidden; }
+#note { min-height: 20px; margin-top: 8px; text-align: center; font: 12px/20px "Plex Sans", system-ui, sans-serif; color: var(--body); }
+#choices { min-height: 36px; align-items: center; margin-top: 8px; visibility: hidden; }
 #choices.show { visibility: visible; }
-#fold { min-width: 56px; }
-.controls { flex-direction: column; align-items: center; margin-top: 20px; }
-[aria-pressed=true] { --fill: var(--ink); --label: var(--background); }
+#choices input { width: 128px; padding: 6px 10px; border: 1.5px solid var(--accent); border-radius: 4px; background: transparent; color: var(--ink); font: 16px/16px "Plex Sans", system-ui, sans-serif; text-align: center; }
+.controls { margin-top: 16px; }
+.btn:disabled { opacity: .4; cursor: default; --hover: 0%; }
 footer { margin-top: 32px; text-align: center; font: 12px/20px "Plex Sans", system-ui, sans-serif; color: var(--body); }
 footer nav { display: flex; justify-content: center; gap: 8px; margin-top: 8px; }
 .link { padding: 2px 3px; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--accent); }
@@ -144,12 +136,9 @@ footer nav { display: flex; justify-content: center; gap: 8px; margin-top: 8px; 
 @keyframes open { from { font-variation-settings: "LINE" 100, "DOTS" 120, "SQRE" 0; } to { font-variation-settings: "LINE" 0, "DOTS" 120, "SQRE" 0; } }
 @media (prefers-reduced-motion: no-preference) {
   .w { transition: font-variation-settings .5s steps(11); }
-  .instant .w { transition: none; }
-  [data-mode=loop] .w { animation: loop 2.6s steps(11) infinite; }
-  [data-mode=loading] #wait { animation: wait 2.6s steps(11) infinite; }
+  #msg { transition: opacity .25s; }
+  .w.raw { transition: none; }
 }
-@keyframes loop { 44%, 52% { font-variation-settings: "LINE" 100, "DOTS" var(--dots), "SQRE" var(--square); } }
-@keyframes wait { 44%, 52% { font-variation-settings: "LINE" 100, "DOTS" 100, "SQRE" 0; } }
 @media (prefers-reduced-motion: reduce) {
   :root, .btn, .icon svg { transition: none; }
   .hero, .frame, .name, .tagline, .after-intro, [data-playable].hero, [data-playable].hero.returning, [data-playable] .name { animation: none !important; transition: none !important; }
@@ -174,28 +163,18 @@ footer nav { display: flex; justify-content: center; gap: 8px; margin-top: 8px; 
       </div>
       <p class="tagline"><span>a typeface made of dots.</span><span>dots mean: check this.</span></p>
       <div class="after-intro demo">
-        <div id="stage">
-          <p id="msg"><span class="w solid">Tell</span> <span class="w solid" id="name"><span class="on">Shiv on</span><span>Siobhan</span><span>Shivon</span></span> <span class="w solid">we</span> <span class="w solid">meet</span> <span class="w solid">at</span> <span class="w solid">two.</span></p>
-          <p id="wait" aria-hidden="true">Listening...</p>
-        </div>
-        <div class="row" id="choices" role="group" aria-label="What did you say?">
-          <button type="button" class="btn">Siobhan</button>
-          <button type="button" class="btn">Shivon</button>
-          <button type="button" class="btn">Shiv on</button>
-        </div>
+        <div id="stage"><canvas id="dots" aria-hidden="true"></canvas><p id="msg"></p></div>
+        <p id="note">tap speak and say something</p>
+        <div class="row" id="choices" role="group" aria-label="Fix this word"></div>
         <div class="row controls">
-          <div class="row">
-            <button type="button" class="btn" id="fold">fold</button>
-            <button type="button" class="btn" id="loading" aria-pressed="false">loading</button>
-            <button type="button" class="btn" id="loop" aria-pressed="false">loop</button>
-          </div>
-          <div class="row">
-            <button type="button" class="btn second" id="replay">replay</button>
-            <button type="button" class="btn primary" id="copy"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16a2 2 0 0 1-1-1.7V5a2 2 0 0 1 2-2h9.3A2 2 0 0 1 16 4"/></svg><span>copy css</span></button>
-          </div>
+          <button type="button" class="btn primary" id="speak"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>speak</span></button>
+          <button type="button" class="btn second" id="sample">sample</button>
+          <button type="button" class="btn second" id="text">copy text</button>
+          <button type="button" class="btn second" id="copy">copy css</button>
         </div>
         <footer>
-          <p>scripted demo, no mic. built on Geist Pixel Circle by Vercel.</p>
+          <p>your browser turns speech into text and may send the audio to its maker.</p>
+          <p>built on Geist Pixel Circle by Vercel.</p>
           <nav aria-label="Links"><a class="link" href="fonts/Dotrix.woff2" download>font</a><a class="link" href="https://github.com/w-seem/dotrix">github</a><a class="link" href="https://wseem.com">wseem</a></nav>
         </footer>
         <div class="sr" id="say" role="log"></div>
@@ -205,116 +184,228 @@ footer nav { display: flex; justify-content: center; gap: 8px; margin-top: 8px; 
 </div>
 <script>
 const $ = id => document.getElementById(id);
-const msg = $('msg'), name = $('name'), choices = $('choices'), main = document.querySelector('main'), say = $('say');
+const stage = $('stage'), canvas = $('dots'), msg = $('msg'), note = $('note'), choices = $('choices'), say = $('say'), main = document.querySelector('main');
 const root = document.documentElement, hero = $('hero'), frame = $('frame');
-const words = [...msg.querySelectorAll('.w')];
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const HEARD = 'Shiv on';
-const timers = new Set();
-let doubt, value;
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+// Phones often cannot give the microphone to the recogniser and a level meter at once.
+const phone = /Android|iPhone|iPad|iPod/.test(navigator.userAgent);
+const ctx = canvas.getContext('2d');
+const announce = text => { const p = document.createElement('p'); p.textContent = text; say.replaceChildren(p); };
+const tell = text => { note.textContent = text; announce(text); };
 
-const later = (ms, fn) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); };
-const stop = () => { timers.forEach(clearTimeout); timers.clear(); };
-const announce = text => { const p = document.createElement('p'); p.textContent = text; say.append(p); };
-const state = (word, to) => { word.classList.remove('waiting', 'folded', 'solid'); if (to) word.classList.add(to); };
-const show = v => { value = v; for (const s of name.querySelectorAll('span')) s.classList.toggle('on', s.textContent === v); };
-
-// The name is only a button while there is something to check.
-function checkable(on) {
-  name.classList.toggle('doubt', doubt);
-  if (on) { for (const [k, v] of [['role', 'button'], ['tabindex', '0'], ['aria-expanded', 'false'], ['aria-controls', 'choices'], ['aria-label', `${value}, check this`]]) name.setAttribute(k, v); }
-  else { for (const k of ['role', 'tabindex', 'aria-expanded', 'aria-controls', 'aria-label']) name.removeAttribute(k); choices.classList.remove('show'); }
+/* ----- dots ----- */
+let dots = [], raf = 0, run = 0, level = 0, meter = null;
+function size() {
+  const r = stage.getBoundingClientRect(), k = devicePixelRatio || 1;
+  canvas.width = r.width * k; canvas.height = r.height * k; ctx.setTransform(k, 0, 0, k, 0, 0);
+  return r;
 }
-function open(on) {
-  choices.classList.toggle('show', on);
-  name.setAttribute('aria-expanded', on);
-  if (on) choices.querySelector('button').focus({preventScroll: true});
+function paint(list) {
+  const r = size(), ink = getComputedStyle(root).getPropertyValue('--ink');
+  ctx.clearRect(0, 0, r.width, r.height);
+  for (const d of list) { ctx.fillStyle = d.orange ? '#ee8800' : ink; ctx.beginPath(); ctx.arc(d.x, d.y, d.s || 1.7, 0, 7); ctx.fill(); }
 }
-
-// Sure: fold to a line, then open solid.
-function settle(word, swap, then) {
-  const done = () => { swap?.(); state(word, 'solid'); then(); };
-  if (calm.matches) return done();
-  state(word, 'folded'); later(500, done);
-}
-function heard(word) {
-  word.removeAttribute('aria-hidden');
-  if (word !== name) return settle(word, null, () => announce(word.textContent));
-  later(calm.matches ? 0 : 500, doubtful);   // in step with the sure words, so they are read in order
-}
-function doubtful() { doubt = true; checkable(true); announce(`${HEARD}, check this`); }
-
-function play() {
-  stop(); doubt = false; say.textContent = '';
-  msg.classList.add('instant');
-  show(HEARD); checkable(false);
-  for (const w of words) { state(w, 'waiting'); w.removeAttribute('aria-hidden'); }
-  msg.offsetWidth;                       // apply the reset before transitions come back
-  msg.classList.remove('instant');
-  words.forEach((w, i) => later(350 * i, () => {
-    state(w); w.setAttribute('aria-hidden', 'true');   // guessing: seen, not yet announced
-    later(450, () => heard(w));
-  }));
-}
-
-// A control can be pressed at any time: whatever is still moving or unheard lands first.
-function finish() {
-  if (!timers.size) return;
-  stop();
-  msg.classList.add('instant');
-  for (const w of words) {
-    w.removeAttribute('aria-hidden');
-    if (w === name) { if (!name.dataset.fix && !doubt) { state(name); doubtful(); } continue; }
-    if (w.classList.contains('solid')) continue;
-    state(w, 'solid'); announce(w.textContent);
+// A row of dot columns; each column is as tall as the sound at that moment.
+function wave(history) {
+  const r = stage.getBoundingClientRect(), gap = 7, n = Math.floor(Math.min(r.width, 420) / gap), x0 = (r.width - n * gap) / 2, mid = r.height / 2, list = [];
+  for (let i = 0; i < n; i++) {
+    const v = history[history.length - 1 - Math.abs(i - (n >> 1))] || 0, half = Math.round(v * 7);
+    for (let j = -half; j <= half; j++) list.push({ x: x0 + i * gap, y: mid + j * 6 });
   }
-  const fix = name.dataset.fix;
-  if (fix && !name.classList.contains('solid')) { show(fix); state(name, 'solid'); announce(fix); }
-  msg.offsetWidth; msg.classList.remove('instant');
+  return list;
+}
+function listenWave(loudness) {
+  cancelAnimationFrame(raf);
+  const history = []; let last = 0;
+  const tick = t => {
+    if (t - last > 45) { last = t; history.push(calm.matches ? .15 : loudness(t)); if (history.length > 60) history.shift(); dots = wave(history); paint(dots); }
+    raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+}
+// Where the letters of the words on the page are, as dot positions.
+function targets() {
+  const r = stage.getBoundingClientRect(), off = document.createElement('canvas'), o = off.getContext('2d', { willReadFrequently: true }), list = [];
+  off.width = Math.ceil(r.width); off.height = Math.ceil(r.height);
+  const px = parseFloat(getComputedStyle(stage).fontSize);
+  o.font = `${px}px Dotrix`; o.textBaseline = 'middle'; o.textAlign = 'center';
+  for (const w of msg.children) { const b = w.getBoundingClientRect(); o.fillText(w.textContent, b.x - r.x + b.width / 2, b.y - r.y + b.height / 2); }
+  const data = o.getImageData(0, 0, off.width, off.height).data, step = 3;
+  for (let y = 1; y < off.height; y += step) for (let x = 1; x < off.width; x += step) if (data[(y * off.width + x) * 4 + 3] > 110) list.push({ x, y });
+  return list.sort((a, b) => a.x - b.x);
+}
+// The dots of the sound travel into the letters.
+function gather(id, done) {
+  cancelAnimationFrame(raf);
+  if (calm.matches) { paint([]); return done(); }
+  const to = targets(), from = (dots.length ? [...dots] : wave([.2])).sort((a, b) => a.x - b.x);
+  const start = performance.now();
+  const tick = t => {
+    if (id !== run) return;
+    const p = Math.min(1, (t - start) / 900);
+    paint(to.map((d, i) => {
+      const f = from[Math.floor(i * from.length / to.length)], q = Math.min(1, Math.max(0, p * 1.35 - (d.x / stage.clientWidth) * .35)), e = q < .5 ? 4 * q ** 3 : 1 - (-2 * q + 2) ** 3 / 2;
+      return { x: f.x + (d.x - f.x) * e, y: f.y + (d.y - f.y) * e, s: 1.7 - .4 * e };
+    }));
+    if (p < 1) raf = requestAnimationFrame(tick); else done();
+  };
+  raf = requestAnimationFrame(tick);
 }
 
-function pick(choice) {
-  doubt = false; name.dataset.fix = choice; checkable(false);
-  $('replay').focus({preventScroll: true});
-  settle(name, () => show(choice), () => announce(choice));
+/* ----- words ----- */
+let editing = null;
+function close() { choices.classList.remove('show'); editing?.setAttribute('aria-expanded', 'false'); editing = null; }
+// entries: [{ text, others: [other readings] }]
+function form(entries, id) {
+  close();
+  msg.replaceChildren(); msg.style.opacity = '0'; msg.classList.remove('hidden');
+  entries.forEach(({ text, others }, i) => {
+    const w = document.createElement('span');
+    w.className = 'w raw'; w.textContent = text; w.others = others; w.tabIndex = 0;
+    w.setAttribute('role', 'button'); w.setAttribute('aria-expanded', 'false');
+    w.setAttribute('aria-label', others.length ? `${text}, check this` : text);
+    if (others.length) w.classList.add('doubt');
+    msg.append(i ? ' ' : '', w);
+  });
+  note.textContent = '';
+  gather(id, () => {
+    if (id !== run) return;
+    msg.style.opacity = '1';
+    setTimeout(() => {
+      if (id !== run) return;
+      paint([]); dots = [];
+      const words = [...msg.children];
+      words.forEach(w => { w.classList.remove('raw'); if (!w.classList.contains('doubt') && !calm.matches) w.classList.add('folded'); });
+      setTimeout(() => words.forEach(w => w.classList.remove('folded')), 500);
+      note.textContent = entries.some(e => e.others.length) ? 'tap the orange word to check it' : 'tap a word to fix it';
+      announce(entries.map(e => e.others.length ? `${e.text}, check this` : e.text).join(' '));
+    }, calm.matches ? 0 : 260);
+  });
 }
-
-// fold, loading and loop are one at a time. '' is the sentence at rest.
-function mode(to) {
-  finish(); choices.classList.remove('show');
-  if (name.hasAttribute('role')) name.setAttribute('aria-expanded', 'false');
-  main.dataset.mode = to === 'fold' ? '' : to;
-  $('stage').classList.toggle('shut', to === 'fold');
-  $('fold').textContent = to === 'fold' ? 'open' : 'fold';
-  for (const id of ['loading', 'loop']) $(id).setAttribute('aria-pressed', to === id);
+function edit(w) {
+  if (editing === w) return close();
+  close(); editing = w; w.setAttribute('aria-expanded', 'true');
+  choices.replaceChildren();
+  for (const option of w.others.length ? [...w.others, w.textContent] : []) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = option;
+    b.onclick = () => fix(option); choices.append(b);
+  }
+  const input = document.createElement('input');
+  input.value = w.textContent; input.setAttribute('aria-label', 'Type the word'); input.enterKeyHint = 'done';
+  input.onkeydown = e => { if (e.key === 'Enter' && input.value.trim()) fix(input.value.trim()); };
+  choices.append(input); choices.classList.add('show');
+  choices.firstElementChild.focus({ preventScroll: true });
 }
-const now = () => $('stage').classList.contains('shut') ? 'fold' : main.dataset.mode;
-$('fold').onclick = () => mode(now() === 'fold' ? '' : 'fold');
-for (const id of ['loading', 'loop']) $(id).onclick = () => mode(now() === id ? '' : id);
-$('replay').onclick = () => { mode(''); delete name.dataset.fix; play(); };
-
-// The CSS for what is on screen.
-function code() {
-  const m = now(), loading = m === 'loading', dots = loading ? 100 : 110, square = loading ? 0 : 100;
-  const at = line => `font-variation-settings: "LINE" ${line}, "DOTS" ${dots}, "SQRE" ${square};`;
-  const moving = loading || m === 'loop';
-  const rule = ['font-family: "Dotrix";', 'font-optical-sizing: none;', `font-feature-settings: ${loading ? '"calt" 1' : '"ss20" 1'};`, loading && 'font-palette: --accent;', at(0),
-    moving ? 'animation: dotrix 2.6s steps(11) infinite;' : 'transition: font-variation-settings .5s steps(11);'].filter(Boolean);
-  const after = moving ? `@keyframes dotrix {\n  44%, 52% { ${at(100)} }\n}\n` : `.dotrix.folded {\n  ${at(100)}\n}\n`;
-  const palette = loading ? '/* only text that ends in ... moves */\n@font-palette-values --accent {\n  font-family: "Dotrix";\n  override-colors: 0 #ee8800;\n}\n' : '';
-  return `@font-face {\n  font-family: "Dotrix";\n  src: url("Dotrix.woff2") format("woff2");\n}\n.dotrix {\n  ${rule.join('\n  ')}\n}\n${after}${palette}@media (prefers-reduced-motion: reduce) {\n  .dotrix { animation: none; transition: none; }\n}\n`;
+// Sure: fold to a line, then open solid.
+function fix(text) {
+  const w = editing; close();
+  w.focus({ preventScroll: true });
+  w.classList.remove('doubt'); w.others = [];
+  const land = () => { w.textContent = text; w.setAttribute('aria-label', text); w.classList.remove('folded'); announce(text); };
+  if (calm.matches) return land();
+  w.classList.add('folded'); setTimeout(land, 500);
 }
-$('copy').onclick = async () => {
-  const label = $('copy').querySelector('span');
-  try { await navigator.clipboard.writeText(code()); label.textContent = 'copied'; } catch { label.textContent = 'copy failed'; }
-  announce(label.textContent);
-  setTimeout(() => label.textContent = 'copy css', 1400);
-};
+msg.onclick = e => { const w = e.target.closest('.w'); if (w) edit(w); };
+msg.onkeydown = e => { if (e.target.matches('.w') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); edit(e.target); } };
+main.onkeydown = e => { if (e.key === 'Escape' && editing) { const w = editing; close(); w.focus(); } };
 
-name.onclick = () => { if (name.hasAttribute('role')) open(!choices.classList.contains('show')); };
-name.onkeydown = e => { if (name.hasAttribute('role') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); name.onclick(); } };
-for (const b of choices.children) b.onclick = () => pick(b.textContent);
-main.onkeydown = e => { if (e.key === 'Escape' && choices.classList.contains('show')) { open(false); name.focus(); } };
+/* ----- listening ----- */
+let rec = null;
+const bare = w => w.toLowerCase().replace(/[^\p{L}\p{N}']/gu, '');
+// The recogniser may offer other readings. A word that differs between them is one to check.
+function read(results) {
+  const entries = [];
+  for (const result of results) {
+    const readings = [...result].map(a => a.transcript.trim().split(/\s+/).filter(Boolean));
+    const best = readings[0] || [];
+    best.forEach((text, i) => {
+      const others = new Map();
+      for (const alt of readings.slice(1)) if (alt.length === best.length && bare(alt[i]) !== bare(text)) others.set(bare(alt[i]), alt[i]);
+      entries.push({ text, others: [...others.values()].slice(0, 3) });
+    });
+  }
+  return entries;
+}
+function release() {
+  meter?.stream.getTracks().forEach(t => t.stop()); meter?.audio.close(); meter = null;
+}
+function button(recording) { $('speak').querySelector('span').textContent = recording ? 'stop' : 'speak'; }
+async function listen() {
+  const id = ++run;
+  release(); close(); msg.classList.add('hidden'); msg.replaceChildren();
+  button(true); tell('listening');
+  const results = []; let heardAt = 0, over = false, failed = '';
+  const end = () => {
+    if (over || id !== run) return;
+    over = true; rec = null; release(); button(false);
+    const entries = read(results);
+    if (entries.length && !failed) return form(entries, id);
+    cancelAnimationFrame(raf); paint(wave([]));
+    tell(failed === 'not-allowed' || failed === 'service-not-allowed' ? 'the microphone or speech recognition is blocked for this page'
+      : failed === 'network' ? 'speech recognition could not be reached' : failed === 'audio-capture' ? 'no microphone found'
+      : failed && failed !== 'no-speech' && failed !== 'aborted' ? 'speech recognition failed, try again' : 'nothing heard, try again');
+  };
+  const r = rec = new Recognition();
+  r.lang = navigator.language || 'en-US'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 5;
+  r.onresult = e => { results.length = 0; results.push(...e.results); heardAt = performance.now(); note.textContent = results.map(x => x[0].transcript).join(' ').trim().slice(-48); };
+  r.onerror = e => { failed = results.length ? '' : e.error; };
+  r.onend = end;
+  r.finish = () => { button(false); r.stop(); setTimeout(end, 2500); };  // some browsers never report the end
+  listenWave(t => meter ? meter.read() : t - heardAt < 600 ? .25 + Math.random() * .7 : .05 + Math.random() * .08);
+  if (!phone) {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (id !== run || over) return stream.getTracks().forEach(t => t.stop());
+      const audio = new AudioContext(), node = audio.createAnalyser(), buf = new Uint8Array(node.fftSize = 512);
+      audio.createMediaStreamSource(stream).connect(node);
+      meter = { stream, audio, read() { node.getByteTimeDomainData(buf); let sum = 0; for (const v of buf) sum += ((v - 128) / 128) ** 2; return Math.min(1, Math.sqrt(sum / buf.length) * 6); } };
+    } catch { /* no level meter: the wave follows the recogniser instead */ }
+  }
+  if (id !== run || over) return;
+  try { r.start(); } catch { failed = 'start'; end(); }
+}
+// The same journey without a microphone.
+function sample() {
+  const id = ++run;
+  rec?.abort(); rec = null; release(); button(false); close();
+  msg.classList.add('hidden'); msg.replaceChildren(); note.textContent = 'a sample, no microphone';
+  const entries = [['Tell'], ['Shiv on', 'Siobhan', 'Shivon'], ['we'], ['meet'], ['at'], ['two.']].map(([text, ...others]) => ({ text, others }));
+  if (calm.matches) return form(entries, id);
+  listenWave(t => Math.max(.05, Math.abs(Math.sin(t / 140) * Math.sin(t / 370)) * .9));
+  setTimeout(() => { if (id === run) form(entries, id); }, 1600);
+}
+$('speak').onclick = () => { if (rec && $('speak').textContent.trim() === 'stop') rec.finish(); else listen(); };
+$('sample').onclick = sample;
+if (!Recognition) { $('speak').disabled = true; }
+
+/* ----- copying ----- */
+async function copy(button, text) {
+  const label = button.textContent;
+  try { await navigator.clipboard.writeText(text); button.textContent = 'copied'; } catch { button.textContent = 'copy failed'; }
+  announce(button.textContent);
+  setTimeout(() => button.textContent = label, 1400);
+}
+$('text').onclick = () => { const text = [...msg.children].map(w => w.textContent).join(' '); if (text) copy($('text'), text); };
+const CSS_TEXT = `@font-face {
+  font-family: "Dotrix";
+  src: url("Dotrix.woff2") format("woff2");
+}
+.dotrix {
+  font-family: "Dotrix";
+  font-optical-sizing: none;
+  font-feature-settings: "ss20" 1;
+  font-variation-settings: "LINE" 0, "DOTS" 110, "SQRE" 100;
+  transition: font-variation-settings .5s steps(11);
+}
+.dotrix.folded {
+  font-variation-settings: "LINE" 100, "DOTS" 110, "SQRE" 100;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dotrix { transition: none; }
+}
+`;
+$('copy').onclick = () => copy($('copy'), CSS_TEXT);
 
 /* ---------- the box: drag it or pull a corner, and it springs back ---------- */
 const ready = () => hero.setAttribute('data-playable', '');
@@ -351,9 +442,12 @@ $('theme').onclick = () => {
   const theme = root.dataset.theme === 'light' ? 'dark' : 'light';
   root.dataset.theme = theme; try { localStorage.setItem('theme', theme); } catch {}
 };
-// The dictation starts once the intro has landed.
-for (const w of words) state(w, 'waiting');
-setTimeout(() => document.fonts.load('32px Dotrix').finally(play), calm.matches ? 0 : 2600);
+// The sample plays once the intro has landed; the microphone only opens when asked.
+setTimeout(() => document.fonts.load('32px Dotrix').finally(() => {
+  if (run) return;
+  sample();
+  if (!Recognition) setTimeout(() => { note.textContent = 'this browser has no speech recognition. try Chrome, Edge or Safari'; }, 3400);
+}), calm.matches ? 0 : 2600);
 </script>
 </body>
 </html>
